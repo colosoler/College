@@ -1,0 +1,510 @@
+/* ===========================================
+   EduMaterial - Tema Verde Academico
+   Plataforma Educativa Profesor-Alumno
+   =========================================== */
+
+/* Variables CSS - Paleta Verde Academico */
+:root {
+  /* Colores Primarios */
+  --primary: #2D5A27;
+  --primary-dark: #1E3D1A;
+  --primary-light: #4A7C43;
+  --primary-lighter: #6B9E64;
+  
+  /* Colores Secundarios (Tonos Tierra) */
+  --secondary: #8B6914;
+  --secondary-dark: #6B5010;
+  --secondary-light: #B8941D;
+  
+  /* Colores de Acento */
+  --accent: #CD853F;
+  --accent-dark: #8B4513;
+  --accent-light: #DEB887;
+  
+  /* Neutrales */
+  --background: #F8F9FA;
+  --background-alt: #EDF2E7;
+  --surface: #FFFFFF;
+  --surface-hover: #F5F7F3;
+  
+  /* Texto */
+  --text-primary: #1A2E19;
+  --text-secondary: #4A5D49;
+  --text-muted: #6B7D6A;
+  --text-light: #FFFFFF;
+  
+  /* Estados */
+  --success: #28A745;
+  --warning: #FFC107;
+  --danger: #DC3545;
+  --info: #17A2B8;
+  
+  /* Bordes y sombras */
+  --border-color: #D4DDD3;
+  --border-radius: 8px;
+  --border-radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(45, 90, 39, 0.1);
+  --shadow: 0 4px 6px rgba(45, 90, 39, 0.1);
+  --shadow-lg: 0 10px 25px rgba(45, 90, 39, 0.15);
+  
+  /* Transiciones */
+  --transition: all 0.2s ease-in-out;
+}
+
+/* ===== Estilos Base ===== */
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--background);
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+/* ===== Botones ===== */
+.btn-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-light);
+  font-weight: 500;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--border-radius);
+  transition: var(--transition);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+  box-shadow: var(--shadow);
+}
+
+.btn-secondary {
+  background-color: var(--secondary);
+  border-color: var(--secondary);
+  color: var(--text-light);
+}
+
+.btn-secondary:hover {
+  background-color: var(--secondary-dark);
+  border-color: var(--secondary-dark);
+}
+
+.btn-outline-primary {
+  color: var(--primary);
+  border-color: var(--primary);
+  background-color: transparent;
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--primary);
+  color: var(--text-light);
+}
+
+.btn-accent {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-light);
+}
+
+.btn-accent:hover {
+  background-color: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+/* ===== Navbar ===== */
+.navbar-edu {
+  background-color: var(--primary);
+  padding: 0.75rem 1rem;
+  box-shadow: var(--shadow);
+}
+
+.navbar-edu .navbar-brand {
+  color: var(--text-light);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
+}
+
+.navbar-edu .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  transition: var(--transition);
+}
+
+.navbar-edu .nav-link:hover,
+.navbar-edu .nav-link.active {
+  color: var(--text-light);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.navbar-edu .user-badge {
+  background-color: var(--primary-light);
+  color: var(--text-light);
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* ===== Cards ===== */
+.card-edu {
+  background-color: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+  overflow: hidden;
+}
+
+.card-edu:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+
+.card-edu .card-header {
+  background-color: var(--background-alt);
+  border-bottom: 1px solid var(--border-color);
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.card-edu .card-body {
+  padding: 1.25rem;
+}
+
+.card-edu .card-footer {
+  background-color: var(--surface);
+  border-top: 1px solid var(--border-color);
+  padding: 0.75rem 1.25rem;
+}
+
+/* ===== Material Card ===== */
+.material-card {
+  position: relative;
+}
+
+.material-card .material-type-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background-color: var(--primary);
+  color: var(--text-light);
+  padding: 0.25rem 0.625rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.material-card .material-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.material-card .material-meta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.material-card .material-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* ===== Sidebar ===== */
+.sidebar-edu {
+  background-color: var(--surface);
+  border-right: 1px solid var(--border-color);
+  min-height: calc(100vh - 60px);
+  padding: 1.5rem 0;
+}
+
+.sidebar-edu .nav-link {
+  color: var(--text-secondary);
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  transition: var(--transition);
+  border-left: 3px solid transparent;
+}
+
+.sidebar-edu .nav-link:hover {
+  background-color: var(--background-alt);
+  color: var(--primary);
+}
+
+.sidebar-edu .nav-link.active {
+  background-color: var(--background-alt);
+  color: var(--primary);
+  border-left-color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar-edu .sidebar-section {
+  padding: 0.5rem 1.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  margin-top: 1rem;
+}
+
+/* ===== Forms ===== */
+.form-control-edu {
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  padding: 0.625rem 1rem;
+  transition: var(--transition);
+}
+
+.form-control-edu:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(45, 90, 39, 0.15);
+}
+
+.form-label-edu {
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+/* ===== Favoritos y Carpetas ===== */
+.carpeta-card {
+  cursor: pointer;
+  border-left: 4px solid var(--primary);
+}
+
+.carpeta-card:hover {
+  background-color: var(--background-alt);
+}
+
+.carpeta-card .carpeta-count {
+  background-color: var(--primary-light);
+  color: var(--text-light);
+  padding: 0.125rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.favorito-star {
+  color: var(--secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.favorito-star:hover {
+  color: var(--secondary-light);
+  transform: scale(1.1);
+}
+
+.favorito-star.active {
+  color: var(--secondary);
+}
+
+/* ===== Comisiones ===== */
+.comision-card {
+  border-left: 4px solid var(--primary);
+}
+
+.comision-card .comision-code {
+  background-color: var(--background-alt);
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  font-family: 'Courier New', monospace;
+  font-weight: 600;
+  color: var(--primary);
+  font-size: 0.875rem;
+}
+
+.alumno-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--background-alt);
+  padding: 0.375rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.875rem;
+}
+
+/* ===== Modal ===== */
+.modal-edu .modal-content {
+  border-radius: var(--border-radius-lg);
+  border: none;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-edu .modal-header {
+  background-color: var(--primary);
+  color: var(--text-light);
+  border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+  padding: 1rem 1.5rem;
+}
+
+.modal-edu .modal-header .btn-close {
+  filter: brightness(0) invert(1);
+}
+
+.modal-edu .modal-body {
+  padding: 1.5rem;
+}
+
+.modal-edu .modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* ===== Empty States ===== */
+.empty-state {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--text-muted);
+}
+
+.empty-state .empty-icon {
+  font-size: 4rem;
+  color: var(--border-color);
+  margin-bottom: 1rem;
+}
+
+.empty-state h4 {
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+/* ===== Badges de Tipo ===== */
+.badge-tipo {
+  font-size: 0.7rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge-tipo-parcial { background-color: #DC3545; color: white; }
+.badge-tipo-final { background-color: #6610F2; color: white; }
+.badge-tipo-practica { background-color: #20C997; color: white; }
+.badge-tipo-apunte { background-color: #0D6EFD; color: white; }
+.badge-tipo-resumen { background-color: #FD7E14; color: white; }
+.badge-tipo-guia { background-color: #6F42C1; color: white; }
+.badge-tipo-video { background-color: #E83E8C; color: white; }
+.badge-tipo-presentacion { background-color: #17A2B8; color: white; }
+.badge-tipo-otro { background-color: #6C757D; color: white; }
+
+/* ===== Search Bar ===== */
+.search-bar {
+  position: relative;
+}
+
+.search-bar .search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+
+.search-bar .form-control {
+  padding-left: 2.75rem;
+  border-radius: 25px;
+  background-color: var(--background-alt);
+  border: 1px solid transparent;
+}
+
+.search-bar .form-control:focus {
+  background-color: var(--surface);
+  border-color: var(--primary);
+}
+
+/* ===== Filters ===== */
+.filter-pills {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  padding: 0.375rem 0.875rem;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.filter-pill:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.filter-pill.active {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-light);
+}
+
+/* ===== Utility Classes ===== */
+.text-primary-edu { color: var(--primary) !important; }
+.text-secondary-edu { color: var(--secondary) !important; }
+.bg-primary-edu { background-color: var(--primary) !important; }
+.bg-secondary-edu { background-color: var(--secondary) !important; }
+.bg-surface { background-color: var(--surface) !important; }
+.bg-background { background-color: var(--background) !important; }
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .sidebar-edu {
+    min-height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+  
+  .material-card .material-actions {
+    flex-direction: column;
+  }
+  
+  .filter-pills {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* ===== Animations ===== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}

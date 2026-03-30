@@ -1,0 +1,35 @@
+:root{
+  --primary-color: #4f46e5;
+  --secondary-color: #818cf8;
+  --background-color: #f5f7fa;
+  --text-color: #333333;
+  --secondary-text-color: #666666;
+  --border-color: #e0e0e0;
+  --font-size: 16px;
+  --font-weight: 400;
+  --font-family: 'Arial', sans-serif;
+
+  --upvote-color-hover: #22c55e;
+  --upvote-color: #16a34a;
+  --downvote-color-hover: #ef4444;
+  --downvote-color: #dc2626;
+  --vote-text-neutral: #374151;
+  --vote-text-light: #ffffff;
+
+  --indigo-500: #6366f1;
+  --indigo-600: #4f46e5;
+  --indigo-700: #4338ca;
+  --indigo-100-70: rgba(224, 231, 255, 0.7);
+  --indigo-200: #c7d2fe; 
+  --indigo-400: #818cf8;
+  --gray-100: #f3f4f6; 
+  --gray-200: #e5e7eb;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
+  --red-500: #ef4444;
+  --inter-font: 'Inter', sans-serif;
+  --text-2xl: 1.5rem;
+}

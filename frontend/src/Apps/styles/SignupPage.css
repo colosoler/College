@@ -1,0 +1,71 @@
+/* SignupPage.css */
+
+/* Enlace para iniciar sesión desde la página de signup */
+.signup-register-link {
+  margin-top: 1rem !important;
+  font-size: 0.9rem !important;
+  text-align: center !important;
+}
+
+.signup-register-link a {
+  text-decoration: none !important;
+  color: #007bff !important;
+}
+
+.signup-register-link a:hover {
+  text-decoration: underline !important;
+}
+
+.signup-step-subtitle {
+  text-align: center;
+  font-size: 0.95rem;
+  color: #6b7280;
+  margin-bottom: 1rem;
+}
+
+.signup-back-btn {
+  background: none !important;
+  border: none !important;
+  color: #007bff !important;
+  padding: 0 !important;
+  margin-bottom: 1rem !important;
+  font-size: 0.9rem !important;
+  cursor: pointer !important;
+  text-align: left !important;
+}
+
+.signup-back-btn:hover {
+  text-decoration: underline !important;
+  background: none !important;
+}
+
+.auth-divider {
+  position: relative;
+  margin: 1rem 0;
+  text-align: center;
+}
+
+.auth-divider::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #9ca3af;
+}
+
+.auth-divider span {
+  position: relative;
+  display: inline-block;
+  padding: 0;
+  background: transparent;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.auth-divider-text {
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.85rem;
+  margin: 1rem 0 0.5rem;
+}
