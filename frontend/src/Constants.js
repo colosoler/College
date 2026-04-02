@@ -1,1 +1,1 @@
-export const SERVER_URL = "https://utnotas.free.beeceptor.com";
+export const SERVER_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";

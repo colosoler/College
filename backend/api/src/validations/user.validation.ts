@@ -11,7 +11,6 @@ surname: z.string()
 email: z.email()
 .toLowerCase()
 .trim(),
-careerId: z.number(),
 password: z.string()
 .min(8, 'Mínimo 8 caracteres')
 .regex(/[A-Z]/, 'Debe contener al menos una mayúscula')
@@ -21,10 +20,10 @@ username: z.string()
 .min(3, 'El nombre de usuario es requerido')
 .max(50, 'El nombre de usuario no puede exceder 50 caracteres')
 .trim(),
+role: z.enum(['ALUMNO', 'PROFESOR', 'ADMIN']).default('ALUMNO'),
 });
 export const updateUserSchema = createUserSchema.partial();
 
 export const googleSignupSchema = z.object({
 credential: z.string().min(1, 'La credencial de Google es requerida'),
-careerId: z.number(),
 });

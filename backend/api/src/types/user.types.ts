@@ -1,35 +1,31 @@
-import { Carrera } from '@prisma/client'
-
 export interface User {
     id: number;
     name: string;
     surname: string;
-    careerId: number;
     username: string;
     email: string;
-    role: 'USER' | 'ADMIN';
+    role: 'ALUMNO' | 'PROFESOR' | 'ADMIN';
     password: string;
-    profilePicture?: string | null;
-    career?: Carrera;
+    profilePicture: string | null;
+    createdAt: Date;
+    updatedAt: Date;
 }
 
-export interface UserData extends Omit<User, 'password' | 'role'> {}
+export interface UserData extends Omit<User, 'password'> {}
 
 export interface CreateUserRequest {
     name: string;
     surname: string;
-    careerId: number;
     email: string;
     password: string;
     username: string;
-    role: 'USER' | 'ADMIN';
+    role: 'ALUMNO' | 'PROFESOR' | 'ADMIN';
 }
 
 
 export interface UpdateUserRequest {
     name?: string;
     surname?: string;
-    careerId?: number;
     email?: string;
     password?: string;
     username?: string;

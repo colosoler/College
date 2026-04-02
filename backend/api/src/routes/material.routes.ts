@@ -7,6 +7,26 @@ import { fileUpload } from '../middlewares/upload.middleware';
 
 const router = Router();
 
+// Rutas específicas ANTES de /:id para evitar conflictos
+// Materiales del profesor autenticado
+router.get('/profesor', authenticate, authorize('PROFESOR', 'ADMIN'), materialController.getMaterialsByProfesor);
+
+// Materiales para el alumno (de sus comisiones)
+router.get('/alumno', authenticate, authorize('ALUMNO', 'ADMIN'), materialController.getMaterialsForAlumno);
+
+// Materiales por comision
+router.get('/comision/:comisionId', authenticate, materialController.getMaterialsByComision);
+
+// Subida de archivos
+router.post(
+  '/upload',
+  authenticate,
+  authorize('PROFESOR', 'ADMIN'),
+  fileUpload.single('archivo'),
+  materialController.uploadMaterialFile
+);
+
+// Rutas genéricas
 router.get('/', (req, res, next) => {
     if (Object.keys(req.query).length > 0) {
         materialController.findMaterials(req, res, next);
@@ -17,28 +37,17 @@ router.get('/', (req, res, next) => {
 
 router.get('/:id', materialController.getMaterialById);
 
-// Subida de archivos
-router.post(
-  '/upload',
-  authenticate,
-  authorize('ADMIN', 'USER'),
-  fileUpload.single('archivo'),
-  materialController.uploadMaterialFile
-);
-
 // Crear material
 router.post(
   '/',
   authenticate,
-  authorize('ADMIN', 'USER'),
+  authorize('PROFESOR', 'ADMIN'),
   validate(createMaterialSchema),
   materialController.createMaterial
 );
 
-router.put('/:id', authenticate, authorize('ADMIN', 'USER'), validate(updateMaterialSchema), materialController.updateMaterial);
+router.put('/:id', authenticate, authorize('PROFESOR', 'ADMIN'), validate(updateMaterialSchema), materialController.updateMaterial);
 
-router.delete('/:id', authenticate, authorize('ADMIN', 'USER'), materialController.deleteMaterial);
-
-router.delete('/:materialId/reportes', authenticate, authorize('ADMIN'), materialController.clearAllReportsFromMaterial);
+router.delete('/:id', authenticate, authorize('PROFESOR', 'ADMIN'), materialController.deleteMaterial);
 
 export const materialRoutes = router;

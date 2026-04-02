@@ -7,9 +7,8 @@ import cloudinary from '../config/cloudinary';
 export async function getAllUsers(): Promise<UserData[]> {
  const users = await prisma.user.findMany({
  orderBy: { id: 'asc' },
- include: { career: true }
  });
- return users;
+ return users as unknown as UserData[];
 }
 
 export async function getUserById(id: number): Promise<UserData> {
@@ -21,8 +20,7 @@ export async function getUserById(id: number): Promise<UserData> {
       surname: true,
       username: true,
       email: true,
-      careerId: true,
-      career: true,
+      role: true,
       createdAt: true,
       updatedAt: true,
       profilePicture: true,
@@ -33,7 +31,7 @@ export async function getUserById(id: number): Promise<UserData> {
     (error as any).statusCode = 404;
     throw error;
   }
-  return user;
+  return user as unknown as UserData;
 }
 
 export async function createUser(data: CreateUserRequest):Promise<UserData> {
@@ -48,13 +46,9 @@ export async function createUser(data: CreateUserRequest):Promise<UserData> {
  data: {
   ...data,
   password: hashedPassword,
-  careerId: data.careerId,
- },
- include: {
-  career: true,
  },
  });
- return user;
+ return user as unknown as UserData;
 }
 
 
@@ -70,12 +64,8 @@ export async function updateUser(id: number, data: UpdateUserRequest ): Promise<
     where: { id },
     data: {
       ...updateData,
-      careerId: data.careerId, 
     },
-    include: {
-      career: true,
-    }
-   });
+   }) as unknown as UserData;
  } catch (e: any) {
    if (e.code === 'P2025') {
      const error = new Error('User not found' ) as any;

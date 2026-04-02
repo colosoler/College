@@ -17,6 +17,8 @@ function buildAuthData(user: AuthUser): LoginResponse['data'] {
     const tokenPayload = {
         id: user.id,
         email: user.email,
+        name: user.name,
+        surname: user.surname,
         role: user.role
     };
 

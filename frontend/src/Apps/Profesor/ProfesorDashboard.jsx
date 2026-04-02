@@ -1,280 +1,142 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { FaBook, FaUsers, FaPlus, FaEdit, FaTrash, FaEye, FaSearch, FaFilter } from 'react-icons/fa';
-import { getMaterialesByProfesor, deleteMaterial } from '../../services/material.service';
-import { getComisionesProfesor } from '../../services/comision.service';
-import MaterialCard from '../../Components/MaterialCard/MaterialCard';
-import Navbar from '../../Components/Navbar/Navbar';
-import Sidebar from '../../Components/Sidebar/SidebarProfesor';
-import Spinner from '../../Components/Spinner/Spinner';
-import ConfirmModal from '../../Components/Modals/ConfirmModal';
-import Toast from '../../Components/Toast/Toast';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../Contexts/AuthContext';
+import { materialService, comisionService } from '../../Services/api';
 import '../../styles/custom-theme.css';
 
-const ProfesorDashboard = () => {
-  const navigate = useNavigate();
-  const [materiales, setMateriales] = useState([]);
-  const [comisiones, setComisiones] = useState([]);
+export const ProfesorDashboard = () => {
+  const { user } = useAuth();
+  const [comisionMaterias, setComisionMaterias] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({ totalMateriales: 0, totalComisiones: 0, totalAlumnos: 0 });
-  const [filters, setFilters] = useState({ comisionId: '', tipo: '', query: '' });
-  const [deleteModal, setDeleteModal] = useState({ show: false, materialId: null });
-  const [toast, setToast] = useState({ show: false, message: '', type: '' });
-  const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState({ totalPages: 1 });
+  const [stats, setStats] = useState({ totalMateriales: 0, totalAsignaciones: 0 });
 
   useEffect(() => {
     loadData();
-  }, [filters, page]);
+  }, []);
 
   const loadData = async () => {
     try {
       setLoading(true);
       const [materialesRes, comisionesRes] = await Promise.all([
-        getMaterialesByProfesor(filters, page),
-        getComisionesProfesor()
+        materialService.getByProfesor(),
+        comisionService.getMyComisiones()
       ]);
 
-      setMateriales(materialesRes.data);
-      setPagination({ totalPages: materialesRes.totalPages, total: materialesRes.total });
-      setComisiones(comisionesRes.data);
-      
-      // Calcular estadisticas
-      const totalAlumnos = comisionesRes.data.reduce((acc, c) => acc + (c._count?.alumnos || 0), 0);
+      const materialesData = materialesRes.data;
+      const cmList = comisionesRes.data?.data || comisionesRes.data || [];
+      setComisionMaterias(Array.isArray(cmList) ? cmList : []);
+
       setStats({
-        totalMateriales: materialesRes.total,
-        totalComisiones: comisionesRes.total,
-        totalAlumnos
+        totalMateriales: materialesData?.total || materialesData?.data?.length || 0,
+        totalAsignaciones: cmList.length
       });
     } catch (error) {
       console.error('Error cargando datos:', error);
-      showToast('Error al cargar los datos', 'danger');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteMaterial = async () => {
-    try {
-      await deleteMaterial(deleteModal.materialId);
-      setDeleteModal({ show: false, materialId: null });
-      showToast('Material eliminado correctamente', 'success');
-      loadData();
-    } catch (error) {
-      console.error('Error eliminando material:', error);
-      showToast('Error al eliminar el material', 'danger');
-    }
-  };
-
-  const showToast = (message, type) => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
-  };
-
-  const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
-    setPage(1);
-  };
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
+        <div className="spinner-border text-success"><span className="visually-hidden">Cargando...</span></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-vh-100 bg-background">
-      <Navbar userRole="PROFESOR" />
-      
-      <div className="container-fluid">
-        <div className="row">
-          {/* Sidebar */}
-          <div className="col-md-3 col-lg-2 px-0">
-            <Sidebar activeItem="dashboard" />
-          </div>
+    <div className="container py-4">
+      {/* Header */}
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h1 className="h3 fw-bold" style={{ color: 'var(--primary-color)' }}>
+            Hola, {user?.name} {user?.surname}
+          </h1>
+          <p className="text-muted">Panel del Profesor — Gestioná tus materiales</p>
+        </div>
+        <Link to="/profesor/subir" className="btn btn-primary">
+          <i className="bi bi-cloud-upload me-2"></i>Subir Material
+        </Link>
+      </div>
 
-          {/* Main Content */}
-          <main className="col-md-9 col-lg-10 px-4 py-4">
-            {/* Header */}
-            <div className="d-flex justify-content-between align-items-center mb-4">
+      {/* Stats Cards */}
+      <div className="row g-3 mb-4">
+        <div className="col-md-6">
+          <div className="card-edu p-4">
+            <div className="d-flex align-items-center">
+              <div className="rounded-circle d-flex align-items-center justify-content-center me-3"
+                   style={{ width: 48, height: 48, backgroundColor: 'rgba(45,90,39,0.1)' }}>
+                <i className="bi bi-file-earmark-text text-success fs-4"></i>
+              </div>
               <div>
-                <h1 className="h3 mb-1 fw-bold text-primary-edu">Panel del Profesor</h1>
-                <p className="text-muted mb-0">Gestiona tus materiales y comisiones</p>
-              </div>
-              <Link to="/profesor/material/nuevo" className="btn btn-primary">
-                <FaPlus className="me-2" /> Subir Material
-              </Link>
-            </div>
-
-            {/* Stats Cards */}
-            <div className="row g-3 mb-4">
-              <div className="col-md-4">
-                <div className="card-edu p-4">
-                  <div className="d-flex align-items-center">
-                    <div className="rounded-circle bg-primary-edu bg-opacity-10 p-3 me-3">
-                      <FaBook className="text-primary-edu" size={24} />
-                    </div>
-                    <div>
-                      <p className="text-muted mb-0 small">Materiales</p>
-                      <h3 className="mb-0 fw-bold">{stats.totalMateriales}</h3>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="col-md-4">
-                <div className="card-edu p-4">
-                  <div className="d-flex align-items-center">
-                    <div className="rounded-circle bg-secondary-edu bg-opacity-10 p-3 me-3">
-                      <FaUsers className="text-secondary-edu" size={24} />
-                    </div>
-                    <div>
-                      <p className="text-muted mb-0 small">Comisiones</p>
-                      <h3 className="mb-0 fw-bold">{stats.totalComisiones}</h3>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="col-md-4">
-                <div className="card-edu p-4">
-                  <div className="d-flex align-items-center">
-                    <div className="rounded-circle bg-accent bg-opacity-10 p-3 me-3">
-                      <FaUsers className="text-accent" size={24} />
-                    </div>
-                    <div>
-                      <p className="text-muted mb-0 small">Alumnos Totales</p>
-                      <h3 className="mb-0 fw-bold">{stats.totalAlumnos}</h3>
-                    </div>
-                  </div>
-                </div>
+                <p className="text-muted mb-0 small">Materiales</p>
+                <h3 className="mb-0 fw-bold">{stats.totalMateriales}</h3>
               </div>
             </div>
-
-            {/* Filters */}
-            <div className="card-edu p-3 mb-4">
-              <div className="row g-3 align-items-center">
-                <div className="col-md-4">
-                  <div className="search-bar">
-                    <FaSearch className="search-icon" />
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="Buscar materiales..."
-                      value={filters.query}
-                      onChange={(e) => handleFilterChange('query', e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="col-md-3">
-                  <select
-                    className="form-select form-control-edu"
-                    value={filters.comisionId}
-                    onChange={(e) => handleFilterChange('comisionId', e.target.value)}
-                  >
-                    <option value="">Todas las comisiones</option>
-                    {comisiones.map(c => (
-                      <option key={c.id} value={c.id}>{c.nombre} ({c.codigo})</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-md-3">
-                  <select
-                    className="form-select form-control-edu"
-                    value={filters.tipo}
-                    onChange={(e) => handleFilterChange('tipo', e.target.value)}
-                  >
-                    <option value="">Todos los tipos</option>
-                    <option value="PARCIAL">Parcial</option>
-                    <option value="PARCIAL_RESUELTO">Parcial Resuelto</option>
-                    <option value="FINAL">Final</option>
-                    <option value="FINAL_RESUELTO">Final Resuelto</option>
-                    <option value="PRACTICA">Practica</option>
-                    <option value="PRACTICA_RESUELTA">Practica Resuelta</option>
-                    <option value="APUNTE">Apunte</option>
-                    <option value="RESUMEN">Resumen</option>
-                    <option value="GUIA">Guia</option>
-                    <option value="VIDEO">Video</option>
-                    <option value="PRESENTACION">Presentacion</option>
-                    <option value="OTRO">Otro</option>
-                  </select>
-                </div>
-                <div className="col-md-2">
-                  <button 
-                    className="btn btn-outline-primary w-100"
-                    onClick={() => setFilters({ comisionId: '', tipo: '', query: '' })}
-                  >
-                    Limpiar
-                  </button>
-                </div>
+          </div>
+        </div>
+        <div className="col-md-6">
+          <div className="card-edu p-4">
+            <div className="d-flex align-items-center">
+              <div className="rounded-circle d-flex align-items-center justify-content-center me-3"
+                   style={{ width: 48, height: 48, backgroundColor: 'rgba(139,105,20,0.1)' }}>
+                <i className="bi bi-people text-warning fs-4"></i>
+              </div>
+              <div>
+                <p className="text-muted mb-0 small">Materias Asignadas</p>
+                <h3 className="mb-0 fw-bold">{stats.totalAsignaciones}</h3>
               </div>
             </div>
-
-            {/* Materials List */}
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="mb-0 fw-semibold">Mis Materiales</h5>
-              <span className="text-muted small">{pagination.total || 0} materiales</span>
-            </div>
-
-            {loading ? (
-              <div className="text-center py-5">
-                <Spinner />
-              </div>
-            ) : materiales.length === 0 ? (
-              <div className="empty-state">
-                <FaBook className="empty-icon" />
-                <h4>No hay materiales</h4>
-                <p>Comienza subiendo tu primer material para tus alumnos</p>
-                <Link to="/profesor/material/nuevo" className="btn btn-primary">
-                  <FaPlus className="me-2" /> Subir Material
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="row g-3">
-                  {materiales.map(material => (
-                    <div key={material.id} className="col-md-6 col-lg-4">
-                      <MaterialCard
-                        material={material}
-                        isProfesor={true}
-                        onEdit={() => navigate(`/profesor/material/editar/${material.id}`)}
-                        onDelete={() => setDeleteModal({ show: true, materialId: material.id })}
-                        onView={() => navigate(`/material/${material.id}`)}
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                {/* Pagination */}
-                {pagination.totalPages > 1 && (
-                  <nav className="mt-4">
-                    <ul className="pagination justify-content-center">
-                      <li className={`page-item ${page === 1 ? 'disabled' : ''}`}>
-                        <button className="page-link" onClick={() => setPage(p => p - 1)}>Anterior</button>
-                      </li>
-                      {[...Array(pagination.totalPages)].map((_, i) => (
-                        <li key={i} className={`page-item ${page === i + 1 ? 'active' : ''}`}>
-                          <button className="page-link" onClick={() => setPage(i + 1)}>{i + 1}</button>
-                        </li>
-                      ))}
-                      <li className={`page-item ${page === pagination.totalPages ? 'disabled' : ''}`}>
-                        <button className="page-link" onClick={() => setPage(p => p + 1)}>Siguiente</button>
-                      </li>
-                    </ul>
-                  </nav>
-                )}
-              </>
-            )}
-          </main>
+          </div>
         </div>
       </div>
 
-      {/* Delete Confirmation Modal */}
-      <ConfirmModal
-        show={deleteModal.show}
-        title="Eliminar Material"
-        message="¿Estas seguro de que deseas eliminar este material? Esta accion no se puede deshacer."
-        confirmText="Eliminar"
-        confirmVariant="danger"
-        onConfirm={handleDeleteMaterial}
-        onCancel={() => setDeleteModal({ show: false, materialId: null })}
-      />
+      {/* Quick Actions */}
+      <div className="row g-3 mb-4">
+        <div className="col-md-6">
+          <Link to="/profesor/subir" className="card-edu p-4 text-center text-decoration-none d-block h-100">
+            <i className="bi bi-cloud-upload fs-1 text-primary-edu"></i>
+            <h6 className="mt-2 fw-semibold text-primary-edu">Subir Material</h6>
+            <small className="text-muted">Compartí contenido con tus alumnos</small>
+          </Link>
+        </div>
+        <div className="col-md-6">
+          <Link to="/profesor/materiales" className="card-edu p-4 text-center text-decoration-none d-block h-100">
+            <i className="bi bi-folder fs-1 text-primary-edu"></i>
+            <h6 className="mt-2 fw-semibold text-primary-edu">Mis Materiales</h6>
+            <small className="text-muted">Revisá y editá tus materiales</small>
+          </Link>
+        </div>
+      </div>
 
-      {/* Toast */}
-      {toast.show && (
-        <Toast message={toast.message} type={toast.type} onClose={() => setToast({ show: false })} />
+      {/* Mis Materias Asignadas */}
+      <h5 className="fw-semibold mb-3"><i className="bi bi-book me-2"></i>Mis Materias Asignadas</h5>
+      {comisionMaterias.length === 0 ? (
+        <div className="text-center py-5">
+          <i className="bi bi-book" style={{ fontSize: '4rem', color: 'var(--border-color)' }}></i>
+          <h4 className="mt-3">No tenés materias asignadas</h4>
+          <p className="text-muted">El administrador te asignará a las comisiones correspondientes</p>
+        </div>
+      ) : (
+        <div className="row g-3">
+          {comisionMaterias.map(cm => (
+            <div key={cm.id} className="col-md-6 col-lg-4">
+              <div className="card-edu h-100">
+                <div className="card-body">
+                  <h6 className="fw-semibold mb-1">{cm.materia?.nombre}</h6>
+                  <p className="text-muted small mb-2">
+                    Comisión: {cm.comision?.nombre} — {cm.comision?.anio}° año {cm.comision?.turno ? `(${cm.comision.turno})` : ''}
+                  </p>
+                  <div className="text-center">
+                    <p className="mb-0 fw-bold">{cm._count?.materiales || 0}</p>
+                    <small className="text-muted">Materiales</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

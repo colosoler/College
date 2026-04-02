@@ -48,149 +48,119 @@ export const authService = {
 // ============ MATERIALES ============
 export const materialService = {
   // Get all materials (with filters)
-  getAll: (params = {}) => api.get('/materiales', { params }),
+  getAll: (params = {}) => api.get('/materials', { params }),
   
   // Get material by ID
-  getById: (id) => api.get(`/materiales/${id}`),
+  getById: (id) => api.get(`/materials/${id}`),
   
   // Get materials by comision
   getByComision: (comisionId, params = {}) => 
-    api.get(`/materiales/comision/${comisionId}`, { params }),
+    api.get(`/materials/comision/${comisionId}`, { params }),
   
   // Get materials for alumno (all from their comisiones)
-  getForAlumno: (params = {}) => api.get('/materiales/alumno', { params }),
+  getForAlumno: (params = {}) => api.get('/materials/alumno', { params }),
   
   // Get materials uploaded by profesor
-  getByProfesor: (params = {}) => api.get('/materiales/profesor', { params }),
+  getByProfesor: (params = {}) => api.get('/materials/profesor', { params }),
+  
+  // Upload material file
+  uploadFile: (file) => {
+    const formData = new FormData();
+    formData.append('archivo', file);
+    return api.post('/materials/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
   
   // Create new material (profesor only)
-  create: (data) => {
-    const formData = new FormData();
-    Object.keys(data).forEach(key => {
-      if (data[key] !== null && data[key] !== undefined) {
-        formData.append(key, data[key]);
-      }
-    });
-    return api.post('/materiales', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-  },
+  create: (data) => api.post('/materials', data),
   
   // Update material (profesor only)
-  update: (id, data) => {
-    const formData = new FormData();
-    Object.keys(data).forEach(key => {
-      if (data[key] !== null && data[key] !== undefined) {
-        formData.append(key, data[key]);
-      }
-    });
-    return api.put(`/materiales/${id}`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-  },
+  update: (id, data) => api.put(`/materials/${id}`, data),
   
   // Delete material (profesor only)
-  delete: (id) => api.delete(`/materiales/${id}`),
+  delete: (id) => api.delete(`/materials/${id}`),
   
   // Search materials
   search: (query, params = {}) => 
-    api.get('/materiales/search', { params: { q: query, ...params } })
+    api.get('/materials/search', { params: { q: query, ...params } })
 };
 
 // ============ COMISIONES ============
 export const comisionService = {
-  // Get all comisiones for profesor
-  getMyComisiones: () => api.get('/comisiones/mis-comisiones'),
-  
-  // Get comision by ID
-  getById: (id) => api.get(`/comisiones/${id}`),
-  
-  // Create comision (profesor only)
+  // Admin: get all comisiones
+  getAll: () => api.get('/comisiones'),
+
+  // Admin: create comision
   create: (data) => api.post('/comisiones', data),
-  
-  // Update comision (profesor only)
+
+  // Admin: update comision
   update: (id, data) => api.put(`/comisiones/${id}`, data),
-  
-  // Delete comision (profesor only)
+
+  // Admin: delete comision
   delete: (id) => api.delete(`/comisiones/${id}`),
-  
-  // Get alumnos in comision
-  getAlumnos: (comisionId) => api.get(`/comisiones/${comisionId}/alumnos`),
-  
-  // Add alumno to comision
-  addAlumno: (comisionId, alumnoId) => 
-    api.post(`/comisiones/${comisionId}/alumnos`, { alumnoId }),
-  
-  // Add alumnos by email list
-  addAlumnosByEmail: (comisionId, emails) => 
-    api.post(`/comisiones/${comisionId}/alumnos/bulk`, { emails }),
-  
-  // Remove alumno from comision
-  removeAlumno: (comisionId, alumnoId) => 
+
+  // Admin: add materia to comision (with profesor)
+  addMateria: (comisionId, materiaId, profesorId) =>
+    api.post(`/comisiones/${comisionId}/materias`, { materiaId, profesorId }),
+
+  // Admin: update profesor for a comision-materia
+  updateComisionMateria: (comisionMateriaId, profesorId) =>
+    api.put(`/comisiones/materias/${comisionMateriaId}`, { profesorId }),
+
+  // Admin: remove materia from comision
+  removeMateria: (comisionMateriaId) =>
+    api.delete(`/comisiones/materias/${comisionMateriaId}`),
+
+  // Admin: add alumno to comision (by email)
+  addAlumno: (comisionId, email) =>
+    api.post(`/comisiones/${comisionId}/alumnos`, { email }),
+
+  // Admin: remove alumno from comision
+  removeAlumno: (comisionId, alumnoId) =>
     api.delete(`/comisiones/${comisionId}/alumnos/${alumnoId}`),
-  
-  // Get comisiones for alumno
+
+  // Get comision detail
+  getById: (id) => api.get(`/comisiones/${id}`),
+
+  // Profesor: get my comision-materias
+  getMyComisiones: () => api.get('/comisiones/profesor'),
+
+  // Alumno: get my comisiones
   getComisionesAlumno: () => api.get('/comisiones/alumno'),
-  
-  // Join comision with code
-  joinWithCode: (codigo) => api.post('/comisiones/join', { codigo })
-};
-
-// ============ FAVORITOS ============
-export const favoritoService = {
-  // Get all favoritos for user
-  getAll: (params = {}) => api.get('/favoritos', { params }),
-  
-  // Get favoritos by carpeta
-  getByCarpeta: (carpetaId) => api.get(`/favoritos/carpeta/${carpetaId}`),
-  
-  // Add favorito
-  add: (materialId, carpetaId = null) => 
-    api.post('/favoritos', { materialId, carpetaId }),
-  
-  // Remove favorito
-  remove: (favoritoId) => api.delete(`/favoritos/${favoritoId}`),
-  
-  // Move favorito to carpeta
-  moveToCarpeta: (favoritoId, carpetaId) => 
-    api.patch(`/favoritos/${favoritoId}/mover`, { carpetaId }),
-  
-  // Check if material is favorito
-  checkFavorito: (materialId) => api.get(`/favoritos/check/${materialId}`)
-};
-
-// ============ CARPETAS FAVORITOS ============
-export const carpetaService = {
-  // Get all carpetas for user
-  getAll: () => api.get('/carpetas-favoritos'),
-  
-  // Get carpeta by ID
-  getById: (id) => api.get(`/carpetas-favoritos/${id}`),
-  
-  // Create carpeta
-  create: (data) => api.post('/carpetas-favoritos', data),
-  
-  // Update carpeta
-  update: (id, data) => api.put(`/carpetas-favoritos/${id}`, data),
-  
-  // Delete carpeta
-  delete: (id) => api.delete(`/carpetas-favoritos/${id}`)
 };
 
 // ============ USERS ============
 export const userService = {
-  // Get user profile
-  getProfile: () => api.get('/users/profile'),
+  // Get all users (admin only)
+  getAll: (params = {}) => api.get('/users', { params }),
   
-  // Update profile
-  updateProfile: (data) => api.put('/users/profile', data),
+  // Get user by ID
+  getById: (id) => api.get(`/users/${id}`),
   
-  // Search users (for adding alumnos)
-  search: (query, role = null) => 
-    api.get('/users/search', { params: { q: query, role } }),
+  // Create user (admin only)
+  create: (data) => api.post('/users', data),
   
-  // Get user by email
-  getByEmail: (email) => api.get('/users/by-email', { params: { email } })
+  // Update user
+  update: (id, data) => api.put(`/users/${id}`, data),
+  
+  // Delete user (admin only)
+  delete: (id) => api.delete(`/users/${id}`),
+  
+  // Update profile picture
+  updateProfilePicture: (id, file) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    return api.put(`/users/${id}/profile-picture`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+};
+
+// ============ MATERIAS ============
+export const materiaService = {
+  getAll: (params = {}) => api.get('/materias', { params }),
+  getById: (id) => api.get(`/materias/${id}`),
 };
 
 export default api;

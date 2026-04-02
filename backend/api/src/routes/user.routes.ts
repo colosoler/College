@@ -10,27 +10,28 @@ import { updateProfilePicture } from '../controllers/user.controller';
 const router = Router();
 
 
-router.get('/', userController.getAllUsers);
+router.get('/', authenticate, authorize('ADMIN'), userController.getAllUsers);
 
 
-router.get('/:id', userController.getUserById);
+router.get('/:id', authenticate, userController.getUserById);
 
 
-router.post('/', authenticate, authorize('ADMIN','USER'), validate(createUserSchema),
+router.post('/', authenticate, authorize('ADMIN'), validate(createUserSchema),
 userController.createUser);
 
 
-router.put('/:id', authenticate, authorize('ADMIN','USER'), validate(updateUserSchema),
+router.put('/:id', authenticate, authorize('ADMIN', 'ALUMNO', 'PROFESOR'), validate(updateUserSchema),
 userController.updateUser);
 
 
-router.delete('/:id', authenticate, authorize('ADMIN','USER'), userController.deleteUser);
-export const userRoutes = router;
+router.delete('/:id', authenticate, authorize('ADMIN'), userController.deleteUser);
 
-router.put('/:id/profile-picture', authenticate, authorize('ADMIN','USER'), upload.single('image'),
+router.put('/:id/profile-picture', authenticate, authorize('ADMIN', 'ALUMNO', 'PROFESOR'), upload.single('image'),
 updateProfilePicture
 );
 
-router.delete('/:id/profile-picture', authenticate, authorize('ADMIN', 'USER'), 
+router.delete('/:id/profile-picture', authenticate, authorize('ADMIN', 'ALUMNO', 'PROFESOR'), 
 userController.deleteProfilePicture
 );
+
+export const userRoutes = router;

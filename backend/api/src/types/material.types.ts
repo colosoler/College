@@ -2,66 +2,44 @@ import { TipoMaterial } from "@prisma/client";
 
 export interface Material {
     id: number;
-    añoCursada: number | null;
-    archivo: string; 
-    descripcion: string | null;
-    fecha: Date;
-    numeroParcial: number | null;
     titulo: string;
-    materiaId: number;
-    carreraId: number;
+    descripcion: string | null;
+    archivo: string;
     tipo: TipoMaterial;
-    userId: number;
-    comisionId: number | null;
+    fecha: Date;
+    comisionMateriaId: number;
+    numeroParcial: number | null;
+    añoCursada: number | null;
     createdAt: Date;
     updatedAt: Date;
 }
 
 export interface MaterialWithUser extends Material {
-    username: string | null;
     profesorNombre: string | null;
     profesorId: number | null;
-    carreraNombre: string | null;
     materiaNombre: string | null;
+    materiaId: number | null;
     comisionNombre: string | null;
-    comisionCodigo: string | null;
+    comisionId: number | null;
 }
 
 export interface CreateMaterialRequest {
-    añoCursada?: number;
+    titulo: string;
     archivo: string;
+    tipo: TipoMaterial;
+    comisionMateriaId: number;
     descripcion?: string;
     numeroParcial?: number | null;
-    titulo: string;
-    materiaId: number;
-    carreraId: number;
-    tipo: TipoMaterial;
-    comisionId?: number;
+    añoCursada?: number;
 }
 
 export interface UpdateMaterialRequest {
-    añoCursada?: number;
+    titulo?: string;
     archivo?: string;
+    tipo?: TipoMaterial;
     descripcion?: string;
     numeroParcial?: number | null;
-    titulo?: string;
-    materiaId?: number;
-    carreraId?: number;
-    tipo?: TipoMaterial;
-    comisionId?: number | null;
-}
-
-export interface MaterialResponse {
-    material: Material;
-    message: string;
-}
-
-export interface MaterialsListResponse {
-    materials: MaterialWithUser[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
+    añoCursada?: number;
 }
 
 export interface MaterialFilters {

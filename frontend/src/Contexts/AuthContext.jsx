@@ -68,70 +68,6 @@ export function AuthProvider({children}) {
         }
     };
 
-    const signup = async (data) => {
-    try {
-        const res = await fetch(`${API_URL}/signup`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                ...data,
-                careerId: parseInt(data.career, 10),
-            }),
-        });
-
-        if (!res.ok) {
-            const errorData = await res.json().catch(() => ({}));
-            throw new Error(errorData.message || "Error en el registro");
-        }
-
-        const result = await res.json();
-
-        if (result.success && result.data?.token) {
-            persistSession(result.data.token);
-            const userData = parseJWT(result.data.token);
-            return { success: true, user: userData, token: result.data.token };
-        }
-
-        return { success: false, error: "No se recibió token" };
-    } catch (err) {
-        return { success: false, error: err.message };
-    }
-};
-
-    const signupWithGoogle = async ({ credential, career }) => {
-        try {
-            const careerId = parseInt(career, 10);
-            if (Number.isNaN(careerId)) {
-                throw new Error("Debe seleccionar una carrera válida");
-            }
-
-            const res = await fetch(`${API_URL}/signup/google`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    credential,
-                    careerId,
-                }),
-            });
-
-            if (!res.ok) await extractErrorMessage(res, "No se pudo registrar la cuenta con Google");
-
-            const result = await res.json();
-
-            if (result.success && result.data?.token) {
-                persistSession(result.data.token);
-                const userData = parseJWT(result.data.token);
-                return { success: true, user: userData, token: result.data.token };
-            }
-
-            return { success: false, error: "No se recibió token" };
-        } catch (err) {
-            return { success: false, error: err.message };
-        }
-    };
-
-
-
     const logout = () => {
         clearToken();
         clearUser();
@@ -152,12 +88,11 @@ export function AuthProvider({children}) {
         login,
         loginWithGoogle,
         logout,
-        signup,
-        signupWithGoogle,
         loading,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'ADMIN',
-        isUser: user?.role === 'USER',
+        isAlumno: user?.role === 'ALUMNO',
+        isProfesor: user?.role === 'PROFESOR',
     };
 
     return (

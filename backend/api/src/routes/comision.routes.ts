@@ -1,47 +1,34 @@
 import { Router } from 'express';
 import * as comisionController from '../controllers/comision.controller';
-import { authMiddleware } from '../middleware/auth.middleware';
+import { authenticate } from '../middlewares/auth.middleware';
 import { roleMiddleware } from '../middleware/role.middleware';
 
 const router = Router();
 
-// Todas las rutas requieren autenticación
-router.use(authMiddleware);
+router.use(authenticate);
 
-// === Rutas para PROFESOR ===
+// === ADMIN: gestión de comisiones ===
+router.get('/', roleMiddleware(['ADMIN']), comisionController.getAllComisiones);
+router.post('/', roleMiddleware(['ADMIN']), comisionController.createComision);
+router.put('/:id', roleMiddleware(['ADMIN']), comisionController.updateComision);
+router.delete('/:id', roleMiddleware(['ADMIN']), comisionController.deleteComision);
 
-// GET /comisiones/profesor - Obtener mis comisiones como profesor
-router.get('/profesor', roleMiddleware(['PROFESOR', 'ADMIN']), comisionController.getComisionesProfesor);
+// === ADMIN: gestión de materias dentro de comisiones ===
+router.post('/:id/materias', roleMiddleware(['ADMIN']), comisionController.addMateriaToComision);
+router.put('/materias/:comisionMateriaId', roleMiddleware(['ADMIN']), comisionController.updateComisionMateria);
+router.delete('/materias/:comisionMateriaId', roleMiddleware(['ADMIN']), comisionController.removeMateriaFromComision);
 
-// POST /comisiones - Crear nueva comisión
-router.post('/', roleMiddleware(['PROFESOR', 'ADMIN']), comisionController.createComision);
+// === ADMIN: gestión de alumnos en comisiones ===
+router.post('/:id/alumnos', roleMiddleware(['ADMIN']), comisionController.addAlumnoToComision);
+router.delete('/:id/alumnos/:alumnoId', roleMiddleware(['ADMIN']), comisionController.removeAlumnoFromComision);
 
-// PUT /comisiones/:id - Actualizar comisión
-router.put('/:id', roleMiddleware(['PROFESOR', 'ADMIN']), comisionController.updateComision);
+// === PROFESOR: ver sus comisiones/materias ===
+router.get('/profesor', roleMiddleware(['PROFESOR']), comisionController.getComisionesProfesor);
 
-// DELETE /comisiones/:id - Eliminar comisión
-router.delete('/:id', roleMiddleware(['PROFESOR', 'ADMIN']), comisionController.deleteComision);
+// === ALUMNO: ver sus comisiones ===
+router.get('/alumno', roleMiddleware(['ALUMNO']), comisionController.getComisionesAlumno);
 
-// POST /comisiones/:id/alumnos - Agregar alumno a comisión
-router.post('/:id/alumnos', roleMiddleware(['PROFESOR', 'ADMIN']), comisionController.agregarAlumno);
-
-// DELETE /comisiones/:id/alumnos/:alumnoId - Remover alumno de comisión
-router.delete('/:id/alumnos/:alumnoId', roleMiddleware(['PROFESOR', 'ADMIN']), comisionController.removerAlumno);
-
-// === Rutas para ALUMNO ===
-
-// GET /comisiones/alumno - Obtener mis comisiones como alumno
-router.get('/alumno', roleMiddleware(['ALUMNO', 'ADMIN']), comisionController.getComisionesAlumno);
-
-// POST /comisiones/inscribir - Inscribirse a una comisión por código
-router.post('/inscribir', roleMiddleware(['ALUMNO', 'ADMIN']), comisionController.inscribirAlumno);
-
-// DELETE /comisiones/:id/desinscribir - Desinscribirse de una comisión
-router.delete('/:id/desinscribir', roleMiddleware(['ALUMNO', 'ADMIN']), comisionController.desinscribirAlumno);
-
-// === Rutas generales ===
-
-// GET /comisiones/:id - Obtener detalle de una comisión
+// === General: detalle de una comisión ===
 router.get('/:id', comisionController.getComisionById);
 
 export default router;

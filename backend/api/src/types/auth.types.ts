@@ -23,9 +23,10 @@ export interface LoginResponse {
 
 export interface AuthenticatedUser {
   id: number;
-  role: 'USER' | 'ADMIN'; 
+  role: 'ALUMNO' | 'PROFESOR' | 'ADMIN';
   email: string;
-  
+  name: string;
+  surname: string;
 }
 
 export interface AuthenticatedRequest extends Request {

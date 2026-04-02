@@ -127,10 +127,6 @@ export const LoginPage = () => {
         text="signin_with"
       />
 
-      <p className="login-register-link">
-        ¿No tenés cuenta? <Link to="/signup">Registrate</Link>
-      </p>
-
       <Alert
         show={showSuccessToast}
         message="¡Sesión iniciada exitosamente! Redirigiendo..."

@@ -17,11 +17,10 @@ describe('UserService - createUser', () => {
     const mockUserData: CreateUserRequest = { 
         name: 'Dante',
         surname: 'Barbé',
-        careerId: 1,
         email: 'dante_0312@hotmail.com',
         password: 'Dante03',
         username: 'dantebarbe',
-        role: 'USER',
+        role: 'ALUMNO',
     };
     beforeEach(() => {
         (prisma.user.findUnique as jest.Mock).mockClear();
@@ -34,7 +33,6 @@ describe('UserService - createUser', () => {
             id: 10,
             ...mockUserData,
             password: 'hashedPassword123',
-            career: {id: 1, name: '...' }
         };
 
         (prisma.user.create as jest.Mock).mockResolvedValue(mockCreatedUser);
@@ -52,7 +50,6 @@ describe('UserService - createUser', () => {
                 ...mockUserData,
                 password: 'hashedPassword123',
             },
-            include: { career: true },
         });
     });
 
@@ -61,11 +58,10 @@ describe('UserService - createUser', () => {
             id: 5, 
             name: 'Nestor',
             surname: 'Barbé',
-            careerId: 1,
             email: 'dante_0312@hotmail.com',
             password: 'hashedPassword1234',
             username: 'nestorbarbe',
-            role: 'USER'
+            role: 'ALUMNO'
         };
 
     (prisma.user.findUnique as jest.Mock).mockResolvedValue(existingUser);

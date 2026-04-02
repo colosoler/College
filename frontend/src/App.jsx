@@ -3,7 +3,6 @@ import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 
 // Auth pages
 import { LoginPage } from './Apps/LoginPage'
-import { SignupPage } from './Apps/SignupPage'
 
 // Profesor pages
 import { ProfesorDashboard } from './Apps/Profesor/ProfesorDashboard'
@@ -14,9 +13,11 @@ import { ComisionDetail } from './Apps/Profesor/ComisionDetail'
 
 // Alumno pages
 import { AlumnoDashboard } from './Apps/Alumno/AlumnoDashboard'
-import { FavoritosPage } from './Apps/Alumno/FavoritosPage'
 import { AlumnoMateriales } from './Apps/Alumno/AlumnoMateriales'
 import { AlumnoComisionDetail } from './Apps/Alumno/AlumnoComisionDetail'
+
+// Admin pages
+import { AdminDashboard } from './Apps/Admin/AdminDashboard'
 
 // Common pages
 import { ProfilePage } from './Apps/ProfilePage'
@@ -26,6 +27,7 @@ import { SettingsPage } from './Apps/SettingsPage'
 import { Navbar } from './Components/Navbar'
 import { ProfesorNavbar } from './Components/ProfesorNavbar'
 import { AlumnoNavbar } from './Components/AlumnoNavbar'
+import { AdminNavbar } from './Components/AdminNavbar'
 import { Footer } from './Components/Footer'
 import { AuthProvider, useAuth } from './Contexts/AuthContext'
 import { PrivateRoute } from './Components/PrivateRoute'
@@ -36,10 +38,14 @@ import './styles/custom-theme.css';
 
 // Role-based redirect component
 function RoleBasedRedirect() {
-  const { user, isLoggedIn } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   
-  if (!isLoggedIn) {
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+  
+  if (user?.role === 'ADMIN') {
+    return <Navigate to="/admin/dashboard" replace />;
   }
   
   if (user?.role === 'PROFESOR') {
@@ -51,15 +57,17 @@ function RoleBasedRedirect() {
 
 // Dynamic navbar based on role
 function DynamicNavbar() {
-  const { user, isLoggedIn } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const location = useLocation();
   
-  const hideNavbar = location.pathname === '/login' || location.pathname === '/signup';
+  if (location.pathname === '/login') return null;
   
-  if (hideNavbar) return null;
-  
-  if (!isLoggedIn) {
+  if (!isAuthenticated) {
     return <Navbar />;
+  }
+  
+  if (user?.role === 'ADMIN') {
+    return <AdminNavbar />;
   }
   
   if (user?.role === 'PROFESOR') {
@@ -72,7 +80,7 @@ function DynamicNavbar() {
 function App() {
   const location = useLocation();
 
-  const hideFooter = location.pathname === '/login' || location.pathname === '/signup';
+  const hideFooter = location.pathname === '/login';
 
   return (
     <>
@@ -82,11 +90,17 @@ function App() {
           <main className='flex-grow-1'>
             <Routes>
               {/* Rutas públicas */}
-              <Route path="/signup" element={<SignupPage/>} />
               <Route path="/login" element={<LoginPage/>} />
               
               {/* Redirect raíz según rol */}
               <Route path="/" element={<RoleBasedRedirect />} />
+
+              {/* ========== RUTAS ADMIN ========== */}
+              <Route path="/admin/dashboard" element={
+                <PrivateRoute requiredRole="ADMIN">
+                  <AdminDashboard/>
+                </PrivateRoute>
+              } />
 
               {/* ========== RUTAS PROFESOR ========== */}
               <Route path="/profesor/dashboard" element={
@@ -131,23 +145,13 @@ function App() {
                   <AlumnoMateriales/>
                 </PrivateRoute>
               } />
-              <Route path="/alumno/favoritos" element={
-                <PrivateRoute requiredRole="ALUMNO">
-                  <FavoritosPage/>
-                </PrivateRoute>
-              } />
-              <Route path="/alumno/favoritos/carpeta/:carpetaId" element={
-                <PrivateRoute requiredRole="ALUMNO">
-                  <FavoritosPage/>
-                </PrivateRoute>
-              } />
               <Route path="/alumno/comision/:id" element={
                 <PrivateRoute requiredRole="ALUMNO">
                   <AlumnoComisionDetail/>
                 </PrivateRoute>
               } />
 
-              {/* ========== RUTAS COMUNES (ambos roles) ========== */}
+              {/* ========== RUTAS COMUNES (todos los roles) ========== */}
               <Route path="/profile" element={
                 <PrivateRoute>
                   <ProfilePage/>

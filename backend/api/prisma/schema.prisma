@@ -16,150 +16,97 @@ model User {
   password         String
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
-  careerId         Int
   role             Role              @default(ALUMNO)
   profilePicture   String?           @db.VarChar(1000)
-  favoritos        Favorito[]
-  materiales       Material[]
-  career           Carrera           @relation(fields: [careerId], references: [id])
-  // Comisiones que el profesor dicta
-  comisionesProfesor Comision[]      @relation("ProfesorComisiones")
+
+  // Materias que el profesor dicta (en distintas comisiones)
+  materiasProfesor ComisionMateria[] @relation("ProfesorMaterias")
   // Comisiones a las que el alumno está inscrito
   inscripciones    AlumnoComision[]
-  // Carpetas de favoritos del alumno
-  carpetasFavoritos CarpetaFavorito[]
 
   @@map("users")
-}
-
-model Carrera {
-  id         Int              @id @default(autoincrement())
-  nombre     String           @db.VarChar(100)
-  icon       String           @default("") @db.VarChar(100)
-  materias   CarreraMateria[]
-  materiales Material[]
-  users      User[]
-
-  @@map("carreras")
 }
 
 model Materia {
   id          Int              @id @default(autoincrement())
   nombre      String           @db.VarChar(100)
-  descripcion String
-  carreras    CarreraMateria[]
-  materiales  Material[]
-  comisiones  Comision[]
+  descripcion String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  comisionMaterias ComisionMateria[]
 
   @@map("materias")
 }
 
-model CarreraMateria {
-  carreraId Int
-  materiaId Int
-  anio      Int
-  carrera   Carrera @relation(fields: [carreraId], references: [id])
-  materia   Materia @relation(fields: [materiaId], references: [id])
-
-  @@id([carreraId, materiaId])
-  @@map("carrera_materia")
-}
-
-// Nueva tabla: Comisiones que dicta cada profesor
+// Comisión = grupo/división escolar (ej: "1°A", "3°B")
 model Comision {
   id          Int              @id @default(autoincrement())
-  nombre      String           @db.VarChar(100)
-  codigo      String           @unique @db.VarChar(20)
+  nombre      String           @db.VarChar(100)  // ej: "1°A", "2°B"
+  anio        Int              // Año escolar: 1, 2, 3...
+  turno       String?          @db.VarChar(50)   // "Mañana", "Tarde", etc.
   descripcion String?
-  anio        Int              // Año académico
-  cuatrimestre Int?            // 1 o 2, null si es anual
-  profesorId  Int
-  materiaId   Int
   activa      Boolean          @default(true)
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
-  
-  profesor    User             @relation("ProfesorComisiones", fields: [profesorId], references: [id])
-  materia     Materia          @relation(fields: [materiaId], references: [id])
+
+  materias    ComisionMateria[]
   alumnos     AlumnoComision[]
-  materiales  Material[]
 
   @@map("comisiones")
 }
 
-// Relación muchos a muchos: Alumnos inscriptos en comisiones
+// Relación: qué materia se dicta en qué comisión, y quién es el profesor a cargo
+model ComisionMateria {
+  id          Int       @id @default(autoincrement())
+  comisionId  Int
+  materiaId   Int
+  profesorId  Int
+
+  comision    Comision  @relation(fields: [comisionId], references: [id], onDelete: Cascade)
+  materia     Materia   @relation(fields: [materiaId], references: [id])
+  profesor    User      @relation("ProfesorMaterias", fields: [profesorId], references: [id])
+
+  materiales  Material[]
+
+  @@unique([comisionId, materiaId])
+  @@map("comision_materia")
+}
+
+// Alumnos inscriptos en comisiones (acceso a TODAS las materias de esa comisión)
 model AlumnoComision {
   id          Int       @id @default(autoincrement())
   alumnoId    Int
   comisionId  Int
-  fechaInscripcion DateTime @default(now())
   activo      Boolean   @default(true)
-  
-  alumno      User      @relation(fields: [alumnoId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  alumno      User      @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
   comision    Comision  @relation(fields: [comisionId], references: [id], onDelete: Cascade)
 
   @@unique([alumnoId, comisionId])
   @@map("alumno_comision")
 }
 
-// Carpetas para organizar favoritos
-model CarpetaFavorito {
-  id        Int        @id @default(autoincrement())
-  nombre    String     @db.VarChar(100)
-  color     String?    @db.VarChar(20) // Color opcional para la carpeta
-  userId    Int
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  favoritos Favorito[]
-
-  @@unique([userId, nombre]) // Un usuario no puede tener dos carpetas con el mismo nombre
-  @@map("carpetas_favoritos")
-}
-
 model Material {
   id               Int            @id @default(autoincrement())
   titulo           String         @db.VarChar(200)
   descripcion      String?
-  archivo          String
+  archivo          String         // URL del archivo (Cloudinary)
   tipo             TipoMaterial
   fecha            DateTime       @default(now())
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
-  
-  // Relaciones principales
-  materiaId        Int
-  carreraId        Int
-  userId           Int            // Profesor que subió el material
-  comisionId       Int?           // Comisión a la que pertenece (opcional para compatibilidad)
-  
-  // Campos opcionales específicos
+
+  // Referencia a la combinación comisión+materia+profesor
+  comisionMateriaId Int
+  comisionMateria   ComisionMateria @relation(fields: [comisionMateriaId], references: [id], onDelete: Cascade)
+
+  // Campos opcionales
   numeroParcial    Int?
   añoCursada       Int?
-  
-  favoritos        Favorito[]
-  carrera          Carrera        @relation(fields: [carreraId], references: [id])
-  materia          Materia        @relation(fields: [materiaId], references: [id])
-  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  comision         Comision?      @relation(fields: [comisionId], references: [id], onDelete: SetNull)
 
   @@map("materials")
-}
-
-model Favorito {
-  id         Int              @id @default(autoincrement())
-  userId     Int
-  materialId Int
-  carpetaId  Int?             // Carpeta donde se guarda (null = sin carpeta)
-  createdAt  DateTime         @default(now())
-  
-  material   Material         @relation(fields: [materialId], references: [id], onDelete: Cascade)
-  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  carpeta    CarpetaFavorito? @relation(fields: [carpetaId], references: [id], onDelete: SetNull)
-
-  @@unique([userId, materialId])
-  @@map("favoritos")
 }
 
 enum TipoMaterial {

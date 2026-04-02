@@ -28,7 +28,9 @@ declare global {
            user?: {
                id: number;
                email: string;
-               role: 'USER' | 'ADMIN';
+               name: string;
+               surname: string;
+               role: 'ALUMNO' | 'PROFESOR' | 'ADMIN';
            }
        }
    }
@@ -49,6 +51,8 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
        req.user = {
            id: decoded.id,
            email: decoded.email,
+           name: decoded.name,
+           surname: decoded.surname,
            role: decoded.role
        };
        next();

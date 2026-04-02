@@ -1,12 +1,12 @@
 export interface Materia {
   id: number;
   nombre: string;
-  descripcion: string;
+  descripcion: string | null;
 }
 
 export interface CreateMateriaRequest {
   nombre: string;
-  descripcion: string;
+  descripcion?: string;
 }
 
 export interface UpdateMateriaRequest {

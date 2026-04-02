@@ -3,437 +3,267 @@ import { Comision } from '@prisma/client';
 
 export interface CreateComisionRequest {
   nombre: string;
-  codigo: string;
-  descripcion?: string;
   anio: number;
-  cuatrimestre?: number;
-  profesorId: number;
-  materiaId: number;
+  turno?: string;
+  descripcion?: string;
 }
 
 export interface UpdateComisionRequest {
   nombre?: string;
-  codigo?: string;
-  descripcion?: string;
   anio?: number;
-  cuatrimestre?: number;
+  turno?: string;
+  descripcion?: string;
   activa?: boolean;
 }
 
 const comisionInclude = {
-  profesor: {
-    select: {
-      id: true,
-      name: true,
-      surname: true,
-      email: true,
-      username: true,
-    },
-  },
-  materia: {
-    select: {
-      id: true,
-      nombre: true,
+  materias: {
+    include: {
+      materia: { select: { id: true, nombre: true } },
+      profesor: { select: { id: true, name: true, surname: true, email: true } },
+      _count: { select: { materiales: true } },
     },
   },
   _count: {
-    select: {
-      alumnos: true,
-      materiales: true,
-    },
+    select: { alumnos: true },
   },
 };
 
-// Obtener todas las comisiones de un profesor
-export async function getComisionesByProfesor(profesorId: number, page: number = 1, limit: number = 10) {
-  const skip = (page - 1) * limit;
+// ========== COMISIONES (ADMIN) ==========
 
+export async function getAllComisiones(page: number = 1, limit: number = 100) {
+  const skip = (page - 1) * limit;
   const [comisiones, total] = await Promise.all([
     prisma.comision.findMany({
-      where: { profesorId },
-      include: comisionInclude,
-      orderBy: [{ anio: 'desc' }, { cuatrimestre: 'desc' }],
       skip,
       take: limit,
+      include: comisionInclude,
+      orderBy: [{ anio: 'asc' }, { nombre: 'asc' }],
     }),
-    prisma.comision.count({ where: { profesorId } }),
+    prisma.comision.count(),
   ]);
-
-  const totalPages = Math.ceil(total / limit);
-
   return {
     data: comisiones,
-    total,
-    page,
-    limit,
-    totalPages,
+    pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
   };
 }
 
-// Obtener comisiones en las que un alumno está inscrito
-export async function getComisionesByAlumno(alumnoId: number, page: number = 1, limit: number = 10) {
-  const skip = (page - 1) * limit;
-
-  const [inscripciones, total] = await Promise.all([
-    prisma.alumnoComision.findMany({
-      where: { alumnoId, activo: true },
-      include: {
-        comision: {
-          include: comisionInclude,
-        },
-      },
-      orderBy: { fechaInscripcion: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.alumnoComision.count({ where: { alumnoId, activo: true } }),
-  ]);
-
-  const totalPages = Math.ceil(total / limit);
-
-  return {
-    data: inscripciones.map((i) => i.comision),
-    total,
-    page,
-    limit,
-    totalPages,
-  };
-}
-
-// Obtener una comisión por ID
 export async function getComisionById(id: number) {
   const comision = await prisma.comision.findUnique({
     where: { id },
     include: {
       ...comisionInclude,
       alumnos: {
+        where: { activo: true },
         include: {
-          alumno: {
-            select: {
-              id: true,
-              name: true,
-              surname: true,
-              email: true,
-              username: true,
-            },
-          },
+          alumno: { select: { id: true, name: true, surname: true, email: true, username: true } },
         },
       },
     },
   });
-
   if (!comision) {
     const error = new Error('Comisión no encontrada');
     (error as any).statusCode = 404;
     throw error;
   }
-
   return comision;
 }
 
-// Obtener comisión por código
-export async function getComisionByCodigo(codigo: string) {
-  return prisma.comision.findUnique({
-    where: { codigo },
-    include: comisionInclude,
+export async function createComision(data: CreateComisionRequest): Promise<Comision> {
+  return prisma.comision.create({
+    data: {
+      nombre: data.nombre,
+      anio: data.anio,
+      turno: data.turno,
+      descripcion: data.descripcion,
+    },
   });
 }
 
-// Crear una nueva comisión
-export async function createComision(data: CreateComisionRequest): Promise<Comision> {
-  // Verificar que el profesor existe y tiene rol PROFESOR
-  const profesor = await prisma.user.findUnique({
-    where: { id: data.profesorId },
-  });
+export async function updateComision(id: number, data: UpdateComisionRequest): Promise<Comision> {
+  const comision = await prisma.comision.findUnique({ where: { id } });
+  if (!comision) {
+    const error = new Error('Comisión no encontrada');
+    (error as any).statusCode = 404;
+    throw error;
+  }
+  return prisma.comision.update({ where: { id }, data });
+}
 
+export async function deleteComision(id: number): Promise<void> {
+  const comision = await prisma.comision.findUnique({ where: { id } });
+  if (!comision) {
+    const error = new Error('Comisión no encontrada');
+    (error as any).statusCode = 404;
+    throw error;
+  }
+  await prisma.comision.delete({ where: { id } });
+}
+
+// ========== COMISION-MATERIA (ADMIN) ==========
+
+export async function addMateriaToComision(comisionId: number, materiaId: number, profesorId: number) {
+  // Verificar comision
+  const comision = await prisma.comision.findUnique({ where: { id: comisionId } });
+  if (!comision) {
+    const error = new Error('Comisión no encontrada');
+    (error as any).statusCode = 404;
+    throw error;
+  }
+  // Verificar materia
+  const materia = await prisma.materia.findUnique({ where: { id: materiaId } });
+  if (!materia) {
+    const error = new Error('Materia no encontrada');
+    (error as any).statusCode = 404;
+    throw error;
+  }
+  // Verificar profesor
+  const profesor = await prisma.user.findUnique({ where: { id: profesorId } });
   if (!profesor || profesor.role !== 'PROFESOR') {
     const error = new Error('El usuario no es un profesor válido');
     (error as any).statusCode = 400;
     throw error;
   }
-
-  // Verificar que la materia existe
-  const materia = await prisma.materia.findUnique({
-    where: { id: data.materiaId },
+  // Verificar unique
+  const existing = await prisma.comisionMateria.findUnique({
+    where: { comisionId_materiaId: { comisionId, materiaId } },
   });
-
-  if (!materia) {
-    const error = new Error('La materia no existe');
+  if (existing) {
+    const error = new Error('Esa materia ya está asignada a esta comisión');
     (error as any).statusCode = 400;
     throw error;
   }
-
-  // Verificar que el código no existe
-  const existingCodigo = await getComisionByCodigo(data.codigo);
-  if (existingCodigo) {
-    const error = new Error('Ya existe una comisión con ese código');
-    (error as any).statusCode = 400;
-    throw error;
-  }
-
-  return prisma.comision.create({
-    data: {
-      nombre: data.nombre,
-      codigo: data.codigo,
-      descripcion: data.descripcion,
-      anio: data.anio,
-      cuatrimestre: data.cuatrimestre,
-      profesorId: data.profesorId,
-      materiaId: data.materiaId,
+  return prisma.comisionMateria.create({
+    data: { comisionId, materiaId, profesorId },
+    include: {
+      materia: { select: { id: true, nombre: true } },
+      profesor: { select: { id: true, name: true, surname: true, email: true } },
     },
   });
 }
 
-// Actualizar una comisión
-export async function updateComision(id: number, profesorId: number, data: UpdateComisionRequest): Promise<Comision> {
-  // Verificar que la comisión pertenece al profesor
-  const comision = await prisma.comision.findUnique({
-    where: { id },
+export async function updateComisionMateria(comisionMateriaId: number, profesorId: number) {
+  const cm = await prisma.comisionMateria.findUnique({ where: { id: comisionMateriaId } });
+  if (!cm) {
+    const error = new Error('Asignación no encontrada');
+    (error as any).statusCode = 404;
+    throw error;
+  }
+  const profesor = await prisma.user.findUnique({ where: { id: profesorId } });
+  if (!profesor || profesor.role !== 'PROFESOR') {
+    const error = new Error('El usuario no es un profesor válido');
+    (error as any).statusCode = 400;
+    throw error;
+  }
+  return prisma.comisionMateria.update({
+    where: { id: comisionMateriaId },
+    data: { profesorId },
+    include: {
+      materia: { select: { id: true, nombre: true } },
+      profesor: { select: { id: true, name: true, surname: true, email: true } },
+    },
   });
+}
 
+export async function removeMateriaFromComision(comisionMateriaId: number) {
+  const cm = await prisma.comisionMateria.findUnique({ where: { id: comisionMateriaId } });
+  if (!cm) {
+    const error = new Error('Asignación no encontrada');
+    (error as any).statusCode = 404;
+    throw error;
+  }
+  await prisma.comisionMateria.delete({ where: { id: comisionMateriaId } });
+}
+
+// ========== ALUMNOS EN COMISIONES (ADMIN) ==========
+
+export async function addAlumnoToComision(comisionId: number, alumnoEmail: string) {
+  const comision = await prisma.comision.findUnique({ where: { id: comisionId } });
   if (!comision) {
     const error = new Error('Comisión no encontrada');
     (error as any).statusCode = 404;
     throw error;
   }
-
-  if (comision.profesorId !== profesorId) {
-    const error = new Error('No tienes permiso para modificar esta comisión');
-    (error as any).statusCode = 403;
-    throw error;
-  }
-
-  // Si se está actualizando el código, verificar que no exista
-  if (data.codigo && data.codigo !== comision.codigo) {
-    const existingCodigo = await getComisionByCodigo(data.codigo);
-    if (existingCodigo) {
-      const error = new Error('Ya existe una comisión con ese código');
-      (error as any).statusCode = 400;
-      throw error;
-    }
-  }
-
-  return prisma.comision.update({
-    where: { id },
-    data,
-  });
-}
-
-// Eliminar una comisión
-export async function deleteComision(id: number, profesorId: number): Promise<void> {
-  const comision = await prisma.comision.findUnique({
-    where: { id },
-  });
-
-  if (!comision) {
-    const error = new Error('Comisión no encontrada');
-    (error as any).statusCode = 404;
-    throw error;
-  }
-
-  if (comision.profesorId !== profesorId) {
-    const error = new Error('No tienes permiso para eliminar esta comisión');
-    (error as any).statusCode = 403;
-    throw error;
-  }
-
-  await prisma.comision.delete({
-    where: { id },
-  });
-}
-
-// Inscribir alumno a una comisión (por código)
-export async function inscribirAlumno(codigo: string, alumnoId: number) {
-  // Verificar que el alumno existe y tiene rol ALUMNO
-  const alumno = await prisma.user.findUnique({
-    where: { id: alumnoId },
-  });
-
-  if (!alumno || alumno.role !== 'ALUMNO') {
-    const error = new Error('El usuario no es un alumno válido');
-    (error as any).statusCode = 400;
-    throw error;
-  }
-
-  // Buscar la comisión por código
-  const comision = await getComisionByCodigo(codigo);
-
-  if (!comision) {
-    const error = new Error('Comisión no encontrada');
-    (error as any).statusCode = 404;
-    throw error;
-  }
-
-  if (!comision.activa) {
-    const error = new Error('La comisión no está activa');
-    (error as any).statusCode = 400;
-    throw error;
-  }
-
-  // Verificar si ya está inscrito
-  const existingInscripcion = await prisma.alumnoComision.findUnique({
-    where: {
-      alumnoId_comisionId: {
-        alumnoId,
-        comisionId: comision.id,
-      },
-    },
-  });
-
-  if (existingInscripcion) {
-    if (existingInscripcion.activo) {
-      const error = new Error('Ya estás inscrito en esta comisión');
-      (error as any).statusCode = 400;
-      throw error;
-    }
-    // Reactivar inscripción
-    return prisma.alumnoComision.update({
-      where: { id: existingInscripcion.id },
-      data: { activo: true },
-    });
-  }
-
-  return prisma.alumnoComision.create({
-    data: {
-      alumnoId,
-      comisionId: comision.id,
-    },
-  });
-}
-
-// Desinscribir alumno de una comisión
-export async function desinscribirAlumno(comisionId: number, alumnoId: number) {
-  const inscripcion = await prisma.alumnoComision.findUnique({
-    where: {
-      alumnoId_comisionId: {
-        alumnoId,
-        comisionId,
-      },
-    },
-  });
-
-  if (!inscripcion) {
-    const error = new Error('No estás inscrito en esta comisión');
-    (error as any).statusCode = 404;
-    throw error;
-  }
-
-  return prisma.alumnoComision.update({
-    where: { id: inscripcion.id },
-    data: { activo: false },
-  });
-}
-
-// Agregar alumno a comisión (desde el lado del profesor)
-export async function agregarAlumnoAComision(comisionId: number, profesorId: number, alumnoEmail: string) {
-  // Verificar que la comisión pertenece al profesor
-  const comision = await prisma.comision.findUnique({
-    where: { id: comisionId },
-  });
-
-  if (!comision) {
-    const error = new Error('Comisión no encontrada');
-    (error as any).statusCode = 404;
-    throw error;
-  }
-
-  if (comision.profesorId !== profesorId) {
-    const error = new Error('No tienes permiso para modificar esta comisión');
-    (error as any).statusCode = 403;
-    throw error;
-  }
-
-  // Buscar al alumno por email
-  const alumno = await prisma.user.findUnique({
-    where: { email: alumnoEmail },
-  });
-
+  const alumno = await prisma.user.findUnique({ where: { email: alumnoEmail } });
   if (!alumno || alumno.role !== 'ALUMNO') {
     const error = new Error('Alumno no encontrado');
     (error as any).statusCode = 404;
     throw error;
   }
-
-  // Verificar si ya está inscrito
-  const existingInscripcion = await prisma.alumnoComision.findUnique({
-    where: {
-      alumnoId_comisionId: {
-        alumnoId: alumno.id,
-        comisionId,
-      },
-    },
+  const existing = await prisma.alumnoComision.findUnique({
+    where: { alumnoId_comisionId: { alumnoId: alumno.id, comisionId } },
   });
-
-  if (existingInscripcion && existingInscripcion.activo) {
+  if (existing && existing.activo) {
     const error = new Error('El alumno ya está inscrito en esta comisión');
     (error as any).statusCode = 400;
     throw error;
   }
-
-  if (existingInscripcion) {
+  if (existing) {
     return prisma.alumnoComision.update({
-      where: { id: existingInscripcion.id },
+      where: { id: existing.id },
       data: { activo: true },
     });
   }
-
   return prisma.alumnoComision.create({
-    data: {
-      alumnoId: alumno.id,
-      comisionId,
-    },
+    data: { alumnoId: alumno.id, comisionId },
   });
 }
 
-// Remover alumno de comisión (desde el lado del profesor)
-export async function removerAlumnoDeComision(comisionId: number, profesorId: number, alumnoId: number) {
-  // Verificar que la comisión pertenece al profesor
-  const comision = await prisma.comision.findUnique({
-    where: { id: comisionId },
-  });
-
-  if (!comision) {
-    const error = new Error('Comisión no encontrada');
-    (error as any).statusCode = 404;
-    throw error;
-  }
-
-  if (comision.profesorId !== profesorId) {
-    const error = new Error('No tienes permiso para modificar esta comisión');
-    (error as any).statusCode = 403;
-    throw error;
-  }
-
+export async function removeAlumnoFromComision(comisionId: number, alumnoId: number) {
   const inscripcion = await prisma.alumnoComision.findUnique({
-    where: {
-      alumnoId_comisionId: {
-        alumnoId,
-        comisionId,
-      },
-    },
+    where: { alumnoId_comisionId: { alumnoId, comisionId } },
   });
-
   if (!inscripcion) {
     const error = new Error('El alumno no está inscrito en esta comisión');
     (error as any).statusCode = 404;
     throw error;
   }
-
-  return prisma.alumnoComision.delete({
-    where: { id: inscripcion.id },
-  });
+  await prisma.alumnoComision.delete({ where: { id: inscripcion.id } });
 }
 
-// Verificar si un alumno tiene acceso a una comisión
-export async function verificarAccesoAlumno(alumnoId: number, comisionId: number): Promise<boolean> {
-  const inscripcion = await prisma.alumnoComision.findUnique({
-    where: {
-      alumnoId_comisionId: {
-        alumnoId,
-        comisionId,
+// ========== CONSULTAS PARA PROFESOR ==========
+
+export async function getComisionesByProfesor(profesorId: number) {
+  const comisionMaterias = await prisma.comisionMateria.findMany({
+    where: { profesorId },
+    include: {
+      comision: { select: { id: true, nombre: true, anio: true, turno: true, activa: true } },
+      materia: { select: { id: true, nombre: true } },
+      _count: { select: { materiales: true } },
+    },
+    orderBy: [{ comision: { anio: 'asc' } }, { comision: { nombre: 'asc' } }],
+  });
+  return comisionMaterias;
+}
+
+// ========== CONSULTAS PARA ALUMNO ==========
+
+export async function getComisionesByAlumno(alumnoId: number) {
+  const inscripciones = await prisma.alumnoComision.findMany({
+    where: { alumnoId, activo: true },
+    include: {
+      comision: {
+        include: {
+          materias: {
+            include: {
+              materia: { select: { id: true, nombre: true } },
+              profesor: { select: { id: true, name: true, surname: true } },
+              _count: { select: { materiales: true } },
+            },
+          },
+        },
       },
     },
+    orderBy: { comision: { anio: 'asc' } },
   });
+  return inscripciones.map((i) => i.comision);
+}
 
+// ========== ACCESO ==========
+
+export async function verificarAccesoAlumno(alumnoId: number, comisionId: number): Promise<boolean> {
+  const inscripcion = await prisma.alumnoComision.findUnique({
+    where: { alumnoId_comisionId: { alumnoId, comisionId } },
+  });
   return inscripcion !== null && inscripcion.activo;
 }
