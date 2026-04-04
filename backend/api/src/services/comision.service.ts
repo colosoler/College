@@ -177,14 +177,14 @@ export async function removeMateriaFromComision(comisionMateriaId: number) {
 
 // ========== ALUMNOS EN COMISIONES (ADMIN) ==========
 
-export async function addAlumnoToComision(comisionId: number, alumnoEmail: string) {
+export async function addAlumnoToComision(comisionId: number, alumnoId: number) {
   const comision = await prisma.comision.findUnique({ where: { id: comisionId } });
   if (!comision) {
     const error = new Error('Comisión no encontrada');
     (error as any).statusCode = 404;
     throw error;
   }
-  const alumno = await prisma.user.findUnique({ where: { email: alumnoEmail } });
+  const alumno = await prisma.user.findUnique({ where: { id: alumnoId } });
   if (!alumno || alumno.role !== 'ALUMNO') {
     const error = new Error('Alumno no encontrado');
     (error as any).statusCode = 404;

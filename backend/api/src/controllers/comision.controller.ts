@@ -93,8 +93,8 @@ export async function removeMateriaFromComision(req: Request, res: Response, nex
 export async function addAlumnoToComision(req: Request, res: Response, next: NextFunction) {
   try {
     const comisionId = parseInt(req.params.id);
-    const { email } = req.body;
-    const result = await comisionService.addAlumnoToComision(comisionId, email);
+    const { alumnoId } = req.body;
+    const result = await comisionService.addAlumnoToComision(comisionId, alumnoId);
     res.status(201).json(result);
   } catch (error) {
     next(error);

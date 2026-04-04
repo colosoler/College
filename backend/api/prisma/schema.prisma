@@ -30,6 +30,7 @@ model User {
 model Materia {
   id          Int              @id @default(autoincrement())
   nombre      String           @db.VarChar(100)
+  anio        Int              @default(1) // Año escolar al que corresponde: 1, 2, 3...
   descripcion String?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt

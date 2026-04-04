@@ -2,10 +2,10 @@ import { CreateMateriaRequest, UpdateMateriaRequest } from '../types/materia.typ
 import prisma from '../config/prisma';
 import { Materia } from '@prisma/client';
 
-// Retorna TODAS las materias (ordenadas en forma ascendente por nombre)
+// Retorna TODAS las materias (ordenadas por año y nombre)
 export async function getAllMaterias(): Promise<Materia[]> {
   return prisma.materia.findMany({
-    orderBy: { nombre: 'asc' }
+    orderBy: [{ anio: 'asc' }, { nombre: 'asc' }]
   });
 }
 
@@ -35,6 +35,20 @@ export async function updateMateria(id: number, datosNuevos: UpdateMateriaReques
       where: { id },
       data: datosNuevos
     });;
+  } catch (e: any) {
+    if (e.code === 'P2025') {
+      const error = new Error('Materia no encontrada');
+      (error as any).statusCode = 404;
+      throw error;
+    }
+    throw e;
+  }
+}
+
+// Elimina una materia de la base de datos
+export async function deleteMateria(id: number): Promise<void> {
+  try {
+    await prisma.materia.delete({ where: { id } });
   } catch (e: any) {
     if (e.code === 'P2025') {
       const error = new Error('Materia no encontrada');

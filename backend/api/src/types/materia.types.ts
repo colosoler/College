@@ -1,16 +1,19 @@
 export interface Materia {
   id: number;
   nombre: string;
+  anio: number;
   descripcion: string | null;
 }
 
 export interface CreateMateriaRequest {
   nombre: string;
+  anio: number;
   descripcion?: string;
 }
 
 export interface UpdateMateriaRequest {
   nombre?: string;
+  anio?: number;
   descripcion?: string;
 }
 

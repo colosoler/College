@@ -3,13 +3,24 @@ import { CreateUserRequest, UpdateUserRequest, UserData} from '../types/user.typ
 import * as userService from '../services/user.service';
 
 
-export async function getAllUsers(req: Request, res:Response<UserData[]>, next: NextFunction) {
+export async function getAllUsers(req: Request, res:Response, next: NextFunction) {
  try {
  const users = await userService.getAllUsers();
  res.json(users);
  } catch (error) {
  next(error);
  }
+}
+
+export async function searchUsers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const q = (req.query.q as string) || '';
+    const role = req.query.role as string | undefined;
+    const users = await userService.searchUsers(q, role);
+    res.json(users);
+  } catch (error) {
+    next(error);
+  }
 }
 
 

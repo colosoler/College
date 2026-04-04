@@ -52,3 +52,14 @@ export async function updateMateria(
     next(error);
   }
 }
+
+// Controller que elimina una materia
+export async function deleteMateria(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params;
+    await materiaService.deleteMateria(parseInt(id));
+    res.json({ message: 'Materia eliminada exitosamente' });
+  } catch (error) {
+    next(error);
+  }
+}

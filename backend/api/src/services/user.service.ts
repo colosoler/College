@@ -11,6 +11,27 @@ export async function getAllUsers(): Promise<UserData[]> {
  return users as unknown as UserData[];
 }
 
+export async function searchUsers(query: string, role?: string): Promise<UserData[]> {
+  const where: any = {};
+  if (role) {
+    where.role = role;
+  }
+  if (query.trim()) {
+    where.OR = [
+      { name: { contains: query, mode: 'insensitive' } },
+      { surname: { contains: query, mode: 'insensitive' } },
+      { email: { contains: query, mode: 'insensitive' } },
+    ];
+  }
+  const users = await prisma.user.findMany({
+    where,
+    orderBy: [{ surname: 'asc' }, { name: 'asc' }],
+    take: 20,
+    select: { id: true, name: true, surname: true, email: true, username: true, role: true, createdAt: true, updatedAt: true, profilePicture: true },
+  });
+  return users as unknown as UserData[];
+}
+
 export async function getUserById(id: number): Promise<UserData> {
   const user = await prisma.user.findUnique({
     where: { id },

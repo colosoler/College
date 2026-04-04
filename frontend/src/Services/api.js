@@ -112,9 +112,9 @@ export const comisionService = {
   removeMateria: (comisionMateriaId) =>
     api.delete(`/comisiones/materias/${comisionMateriaId}`),
 
-  // Admin: add alumno to comision (by email)
-  addAlumno: (comisionId, email) =>
-    api.post(`/comisiones/${comisionId}/alumnos`, { email }),
+  // Admin: add alumno to comision (by ID)
+  addAlumno: (comisionId, alumnoId) =>
+    api.post(`/comisiones/${comisionId}/alumnos`, { alumnoId }),
 
   // Admin: remove alumno from comision
   removeAlumno: (comisionId, alumnoId) =>
@@ -132,6 +132,9 @@ export const comisionService = {
 
 // ============ USERS ============
 export const userService = {
+  // Search users by name/surname (admin only)
+  search: (query, role) => api.get('/users/search', { params: { q: query, role } }),
+
   // Get all users (admin only)
   getAll: (params = {}) => api.get('/users', { params }),
   
@@ -161,6 +164,9 @@ export const userService = {
 export const materiaService = {
   getAll: (params = {}) => api.get('/materias', { params }),
   getById: (id) => api.get(`/materias/${id}`),
+  create: (data) => api.post('/materias', data),
+  update: (id, data) => api.put(`/materias/${id}`, data),
+  delete: (id) => api.delete(`/materias/${id}`),
 };
 
 export default api;

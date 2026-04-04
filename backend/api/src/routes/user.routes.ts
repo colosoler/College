@@ -12,6 +12,8 @@ const router = Router();
 
 router.get('/', authenticate, authorize('ADMIN'), userController.getAllUsers);
 
+router.get('/search', authenticate, authorize('ADMIN'), userController.searchUsers);
+
 
 router.get('/:id', authenticate, userController.getUserById);
 

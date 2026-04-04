@@ -7,15 +7,18 @@ import { authenticate, authorize } from '../middlewares/auth.middleware';
 const router = Router();
 
 // Ruta -> GET /materias
-router.get('/', materiaController.getAllMaterias);
+router.get('/', authenticate, materiaController.getAllMaterias);
 
 // Ruta -> GET /materias/:id
-router.get('/:id', materiaController.getMateriaById);
+router.get('/:id', authenticate, materiaController.getMateriaById);
 
 // Ruta -> POST /materias
 router.post('/',  authenticate, authorize('ADMIN'), validate(createMateriaSchema), materiaController.createMateria);
 
 // Ruta -> PUT /materias/:id
 router.put('/:id',  authenticate, authorize('ADMIN'), validate(updateMateriaSchema), materiaController.updateMateria);
+
+// Ruta -> DELETE /materias/:id
+router.delete('/:id', authenticate, authorize('ADMIN'), materiaController.deleteMateria);
 
 export const materiaRoutes = router;
