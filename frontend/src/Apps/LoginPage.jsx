@@ -6,19 +6,22 @@ import { loginSchema } from "../Validations/loginSchema";
 import { AuthContainer } from "../Components/AuthContainer";
 import { AuthField } from "../Components/AuthField";
 import { Alert } from "../Components/Alert";
-import { CaptchaField } from "../Components/CaptchaField";
-import { GoogleAuthButton } from "../Components/GoogleAuthButton";
+// COMENTADO: import { CaptchaField } from "../Components/CaptchaField";
+// COMENTADO: import { GoogleAuthButton } from "../Components/GoogleAuthButton";
 import { Button } from "react-bootstrap";
 import { useAuth } from "../Contexts/AuthContext";
 import "./styles/LoginPage.css";
 
 export const LoginPage = () => {
   const navigate = useNavigate();
-  const { login, loginWithGoogle } = useAuth();
+  const { login } = useAuth();
+  // COMENTADO: const { login, loginWithGoogle } = useAuth();
   const [showSuccessToast, setShowSuccessToast] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState(null);
-  const [captchaError, setCaptchaError] = useState("");
-  const [googleError, setGoogleError] = useState("");
+  // COMENTADO: Estados de CAPTCHA removidos
+  // const [captchaToken, setCaptchaToken] = useState(null);
+  // const [captchaError, setCaptchaError] = useState("");
+  // COMENTADO: Estado de Google removido
+  // const [googleError, setGoogleError] = useState("");
 
   const {
     register,
@@ -32,12 +35,14 @@ export const LoginPage = () => {
   });
 
   const onSubmit = async (data) => {
-    if (!captchaToken) {
-      setCaptchaError("Por favor completa el CAPTCHA");
-      return;
-    }
+    // COMENTADO: Validación de CAPTCHA removida
+    // if (!captchaToken) {
+    //   setCaptchaError("Por favor completa el CAPTCHA");
+    //   return;
+    // }
     
-    const result = await login({ ...data, captchaToken });
+    const result = await login(data);
+    // COMENTADO: { ...data, captchaToken } cambiado a solo data
     if (result.success){
       setShowSuccessToast(true);
       setTimeout(() => navigate("/"), 2500);
@@ -49,26 +54,27 @@ export const LoginPage = () => {
     }
   }
 
-  const handleGoogleSuccess = async (response) => {
-    setGoogleError("");
-    clearErrors("root");
-
-    const result = await loginWithGoogle(response.credential);
-    if (result.success) {
-      setShowSuccessToast(true);
-      setTimeout(() => navigate("/"), 2500);
-      return;
-    }
-
-    setError("root", {
-      type: "manual",
-      message: result.error,
-    });
-  };
-
-  const handleGoogleError = () => {
-    setGoogleError("No se pudo autenticar con Google");
-  };
+  // COMENTADO: Funciones de Google Auth removidas
+  // const handleGoogleSuccess = async (response) => {
+  //   setGoogleError("");
+  //   clearErrors("root");
+  //
+  //   const result = await loginWithGoogle(response.credential);
+  //   if (result.success) {
+  //     setShowSuccessToast(true);
+  //     setTimeout(() => navigate("/"), 2500);
+  //     return;
+  //   }
+  //
+  //   setError("root", {
+  //     type: "manual",
+  //     message: result.error,
+  //   });
+  // };
+  //
+  // const handleGoogleError = () => {
+  //   setGoogleError("No se pudo autenticar con Google");
+  // };
 
   const handleToastClose = () => setShowSuccessToast(false);
 
@@ -105,27 +111,30 @@ export const LoginPage = () => {
         <div style={{ color: "red", textAlign: "center" }}>{errors.root.message}</div>
       )}
 
-      {googleError && (
+      {/* COMENTADO: Error de Google removido */}
+      {/* {googleError && (
         <div style={{ color: "red", textAlign: "center", marginBottom: "1rem" }}>{googleError}</div>
-      )}
+      )} */}
 
-      <CaptchaField
+      {/* COMENTADO: CaptchaField removido */}
+      {/* <CaptchaField
         onVerify={setCaptchaToken}
         error={captchaError}
         clearError={() => setCaptchaError("")}
-      />
+      /> */}
 
       <Button type="submit" className="w-100" disabled={isSubmitting}>
         {isSubmitting ? "Ingresando..." : "Ingresar"}
       </Button>
 
-      <p className="auth-divider-text">También podés</p>
+      {/* COMENTADO: Botón de Google removido */}
+      {/* <p className="auth-divider-text">También podés</p>
 
       <GoogleAuthButton
         onSuccess={handleGoogleSuccess}
         onError={handleGoogleError}
         text="signin_with"
-      />
+      /> */}
 
       <Alert
         show={showSuccessToast}

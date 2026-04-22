@@ -60,7 +60,7 @@ export const AlumnoMateriales = () => {
     try {
       setLoading(true);
       const params = { page, limit: 12 };
-      if (filters.query) params.titulo = filters.query;
+      if (filters.query) params.query = filters.query;
       if (filters.tipo) params.tipo = filters.tipo;
       if (filters.comisionId) params.comisionId = filters.comisionId;
 
@@ -117,23 +117,14 @@ export const AlumnoMateriales = () => {
       {/* Filters */}
       <div className="card-edu p-3 mb-4">
         <div className="row g-3 align-items-center">
-          <div className="col-md-4">
+          <div className="col-md-6">
             <div className="search-bar">
               <i className="bi bi-search search-icon"></i>
               <input type="text" className="form-control" placeholder="Buscar materiales..."
                      value={filters.query} onChange={(e) => handleFilterChange('query', e.target.value)} />
             </div>
           </div>
-          <div className="col-md-3">
-            <select className="form-select form-control-edu" value={filters.comisionId}
-                    onChange={(e) => handleFilterChange('comisionId', e.target.value)}>
-              <option value="">Todas las comisiones</option>
-              {comisiones.map(c => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
-              ))}
-            </select>
-          </div>
-          <div className="col-md-3">
+          <div className="col-md-4">
             <select className="form-select form-control-edu" value={filters.tipo}
                     onChange={(e) => handleFilterChange('tipo', e.target.value)}>
               {TIPOS_MATERIAL.map(t => (
@@ -143,7 +134,7 @@ export const AlumnoMateriales = () => {
           </div>
           <div className="col-md-2">
             <button className="btn btn-outline-primary w-100"
-                    onClick={() => { setFilters({ comisionId: '', tipo: '', query: '' }); setPage(1); }}>
+                    onClick={() => { setFilters({ tipo: '', query: '' }); setPage(1); }}>
               Limpiar
             </button>
           </div>

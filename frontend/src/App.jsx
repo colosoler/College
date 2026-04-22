@@ -15,6 +15,7 @@ import { ComisionDetail } from './Apps/Profesor/ComisionDetail'
 import { AlumnoDashboard } from './Apps/Alumno/AlumnoDashboard'
 import { AlumnoMateriales } from './Apps/Alumno/AlumnoMateriales'
 import { AlumnoComisionDetail } from './Apps/Alumno/AlumnoComisionDetail'
+import { AlumnoMateriaDetail } from './Apps/Alumno/AlumnoMateriaDetail'
 
 // Admin pages
 import { AdminDashboard } from './Apps/Admin/AdminDashboard'
@@ -143,6 +144,11 @@ function App() {
               <Route path="/alumno/materiales" element={
                 <PrivateRoute requiredRole="ALUMNO">
                   <AlumnoMateriales/>
+                </PrivateRoute>
+              } />
+              <Route path="/alumno/materia/:id" element={
+                <PrivateRoute requiredRole="ALUMNO">
+                  <AlumnoMateriaDetail/>
                 </PrivateRoute>
               } />
               <Route path="/alumno/comision/:id" element={

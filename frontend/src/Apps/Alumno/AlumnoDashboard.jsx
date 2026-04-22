@@ -128,7 +128,7 @@ export const AlumnoDashboard = () => {
                       <button
                         key={`${comision.id}-${comisionMateria.id}`}
                         className="list-group-item list-group-item-action border-0 px-0 py-2"
-                        onClick={() => navigate(`/alumno/comision/${comision.id}`)}
+                        onClick={() => navigate(`/alumno/materia/${comisionMateria.materiaId || comisionMateria.materia?.id}`)}
                       >
                         <div className="d-flex justify-content-between align-items-center">
                           <div>

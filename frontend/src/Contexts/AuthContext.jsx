@@ -50,23 +50,24 @@ export function AuthProvider({children}) {
         }
     };
 
-    const loginWithGoogle = async (credential) => {
-        try {
-            const res = await fetch(`${API_URL}/auth/google`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ credential }),
-            });
-
-            if (!res.ok) await extractErrorMessage(res, "No se pudo iniciar sesión con Google");
-
-            const { data: responseData } = await res.json();
-            persistSession(responseData.token);
-            return { success: true };
-        } catch (error) {
-            return { success: false, error: error.message };
-        }
-    };
+    // COMENTADO: Función de Google Auth removida
+    // const loginWithGoogle = async (credential) => {
+    //     try {
+    //         const res = await fetch(`${API_URL}/auth/google`, {
+    //             method: "POST",
+    //             headers: { "Content-Type": "application/json" },
+    //             body: JSON.stringify({ credential }),
+    //         });
+    //
+    //         if (!res.ok) await extractErrorMessage(res, "No se pudo iniciar sesión con Google");
+    //
+    //         const { data: responseData } = await res.json();
+    //         persistSession(responseData.token);
+    //         return { success: true };
+    //     } catch (error) {
+    //         return { success: false, error: error.message };
+    //     }
+    // };
 
     const logout = () => {
         clearToken();
@@ -86,7 +87,8 @@ export function AuthProvider({children}) {
     const value = {
         user,
         login,
-        loginWithGoogle,
+        // COMENTADO: loginWithGoogle removido
+        // loginWithGoogle,
         logout,
         loading,
         isAuthenticated: !!user,

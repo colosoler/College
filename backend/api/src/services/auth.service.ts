@@ -2,7 +2,7 @@ import prisma from '../config/prisma';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { LoginRequest, LoginResponse, UserWithoutPassword } from '../types/auth.types';
-import { verifyGoogleCredential } from './google-auth.service';
+// COMENTADO: import { verifyGoogleCredential } from './google-auth.service';
 
 type AuthUser = Awaited<ReturnType<typeof prisma.user.findUnique>> extends infer T
   ? NonNullable<T>
@@ -59,18 +59,19 @@ export async function login(data: LoginRequest): Promise<LoginResponse['data']> 
     return buildAuthData(user);
 }
 
-export async function loginWithGoogle(credential: string): Promise<LoginResponse['data']> {
-    const googleProfile = await verifyGoogleCredential(credential);
-
-    const user = await prisma.user.findUnique({
-        where: { email: googleProfile.email! }
-    });
-
-    if (!user) {
-        const error = new Error('No existe una cuenta registrada con ese correo. Registrate primero con Google.') as any;
-        error.statusCode = 404;
-        throw error;
-    }
-
-    return buildAuthData(user);
-}
+// COMENTADO: Función de Google Auth removida
+// export async function loginWithGoogle(credential: string): Promise<LoginResponse['data']> {
+//     const googleProfile = await verifyGoogleCredential(credential);
+//
+//     const user = await prisma.user.findUnique({
+//         where: { email: googleProfile.email! }
+//     });
+//
+//     if (!user) {
+//         const error = new Error('No existe una cuenta registrada con ese correo. Registrate primero con Google.') as any;
+//         error.statusCode = 404;
+//         throw error;
+//     }
+//
+//     return buildAuthData(user);
+// }
