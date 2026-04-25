@@ -150,6 +150,9 @@ export async function getMaterialsByProfesor(req: Request, res: Response, next: 
     if (req.query.tipo) filters.tipo = req.query.tipo as TipoMaterial;
     if (req.query.query) filters.query = req.query.query as string;
 
+    console.log('Filtros recibidos en backend profesor:', filters);
+    console.log('Query params profesor:', req.query);
+
     const result = await materialService.getMaterialesByProfesor(profesorId, filters, page, limit);
     res.json({ success: true, ...result });
   } catch (error) {

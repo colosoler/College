@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../Contexts/AuthContext';
+import { DeleteConfirm } from './DeleteConfirm';
 
 export function AdminNavbar() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -15,7 +17,8 @@ export function AdminNavbar() {
   const isActive = (path) => location.pathname.startsWith(path);
 
   return (
-    <nav className="navbar navbar-expand-lg sticky-top shadow-sm" style={{ backgroundColor: '#1a3a1a' }}>
+    <>
+      <nav className="navbar navbar-expand-lg sticky-top shadow-sm" style={{ backgroundColor: '#1a3a1a' }}>
       <div className="container">
         <Link className="navbar-brand d-flex align-items-center gap-2 text-white fw-bold" to="/admin/dashboard">
           <i className="bi bi-shield-lock-fill fs-4"></i>
@@ -42,6 +45,42 @@ export function AdminNavbar() {
                 Panel
               </Link>
             </li>
+            <li className="nav-item">
+              <Link 
+                className={`nav-link text-white px-3 mx-1 rounded ${isActive('/admin/materias') ? 'bg-white bg-opacity-25' : ''}`}
+                to="/admin/materias"
+              >
+                <i className="bi bi-book me-1"></i>
+                Materias
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link 
+                className={`nav-link text-white px-3 mx-1 rounded ${isActive('/admin/materias') ? 'bg-white bg-opacity-25' : ''}`}
+                to="/admin/materias"
+              >
+                <i className="bi bi-book me-1"></i>
+                Materias
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link 
+                className={`nav-link text-white px-3 mx-1 rounded ${isActive('/admin/materiales') ? 'bg-white bg-opacity-25' : ''}`}
+                to="/admin/materiales"
+              >
+                <i className="bi bi-file-earmark-text me-1"></i>
+                Materiales
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link 
+                className={`nav-link text-white px-3 mx-1 rounded ${isActive('/admin/comisiones') ? 'bg-white bg-opacity-25' : ''}`}
+                to="/admin/comisiones"
+              >
+                <i className="bi bi-collection me-1"></i>
+                Comisiones
+              </Link>
+            </li>
           </ul>
 
           <ul className="navbar-nav">
@@ -52,7 +91,7 @@ export function AdminNavbar() {
               </span>
               <button 
                 className="btn btn-outline-light btn-sm" 
-                onClick={handleLogout}
+                onClick={() => setShowLogoutConfirm(true)}
                 title="Cerrar Sesión"
               >
                 <i className="bi bi-box-arrow-right"></i>
@@ -62,6 +101,17 @@ export function AdminNavbar() {
         </div>
       </div>
     </nav>
+
+      <DeleteConfirm
+        show={showLogoutConfirm}
+        onHide={() => setShowLogoutConfirm(false)}
+        onConfirm={handleLogout}
+        message="¿Estás seguro de que deseas cerrar sesión?"
+        confirmText="cierre de sesión"
+        buttonTitle="Cerrar sesión"
+        danger={false}
+      />
+    </>
   );
 }
 

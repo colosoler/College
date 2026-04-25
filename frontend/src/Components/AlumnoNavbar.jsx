@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../Contexts/AuthContext';
+import { DeleteConfirm } from './DeleteConfirm';
 
 export function AlumnoNavbar() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -15,7 +17,8 @@ export function AlumnoNavbar() {
   const isActive = (path) => location.pathname.startsWith(path);
 
   return (
-    <nav className="navbar navbar-expand-lg sticky-top shadow-sm" style={{ backgroundColor: 'var(--primary-color)' }}>
+    <>
+      <nav className="navbar navbar-expand-lg sticky-top shadow-sm" style={{ backgroundColor: 'var(--primary-color)' }}>
       <div className="container">
         <Link className="navbar-brand d-flex align-items-center gap-2 text-white fw-bold" to="/alumno/dashboard">
           <i className="bi bi-mortarboard-fill fs-4"></i>
@@ -62,7 +65,7 @@ export function AlumnoNavbar() {
               </span>
               <button 
                 className="btn btn-outline-light btn-sm" 
-                onClick={handleLogout}
+                onClick={() => setShowLogoutConfirm(true)}
                 title="Cerrar Sesión"
               >
                 <i className="bi bi-box-arrow-right"></i>
@@ -72,6 +75,17 @@ export function AlumnoNavbar() {
         </div>
       </div>
     </nav>
+
+      <DeleteConfirm
+        show={showLogoutConfirm}
+        onHide={() => setShowLogoutConfirm(false)}
+        onConfirm={handleLogout}
+        message="¿Estás seguro de que deseas cerrar sesión?"
+        confirmText="cierre de sesión"
+        buttonTitle="Cerrar sesión"
+        danger={false}
+      />
+    </>
   );
 }
 

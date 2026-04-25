@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../Contexts/AuthContext';
 import { userService, comisionService, materiaService } from '../../Services/api';
 
@@ -45,6 +46,8 @@ export function AdminDashboard() {
 
   useEffect(() => {
     loadUsers();
+    loadMaterias();
+    loadComisiones();
   }, []);
 
   // ==================== LOADERS ====================
@@ -409,6 +412,33 @@ export function AdminDashboard() {
         </div>
       </div>
 
+      <div className="row g-3 mb-4">
+        <div className="col-md-4">
+          <Link to="/admin/materias" className="card h-100 border-0 shadow-sm text-decoration-none text-dark">
+            <div className="card-body">
+              <h5 className="card-title">Gestión de Materias</h5>
+              <p className="card-text text-muted">Crear, editar y revisar materias desde un espacio dedicado.</p>
+            </div>
+          </Link>
+        </div>
+        <div className="col-md-4">
+          <Link to="/admin/materiales" className="card h-100 border-0 shadow-sm text-decoration-none text-dark">
+            <div className="card-body">
+              <h5 className="card-title">Buscar Materiales</h5>
+              <p className="card-text text-muted">Revisá y buscá todos los materiales subidos por usuarios.</p>
+            </div>
+          </Link>
+        </div>
+        <div className="col-md-4">
+          <Link to="/admin/comisiones" className="card h-100 border-0 shadow-sm text-decoration-none text-dark">
+            <div className="card-body">
+              <h5 className="card-title">Gestión de Comisiones</h5>
+              <p className="card-text text-muted">Crear comisiones y asignar materias/alumnos en pantalla separada.</p>
+            </div>
+          </Link>
+        </div>
+      </div>
+
       {/* Tabs */}
       <ul className="nav nav-tabs mb-4">
         <li className="nav-item">
@@ -421,18 +451,6 @@ export function AdminDashboard() {
           <button className={`nav-link ${activeTab === 'create' ? 'active' : ''}`}
             onClick={() => setActiveTab('create')}>
             <i className="bi bi-person-plus me-1"></i> Crear Usuario
-          </button>
-        </li>
-        <li className="nav-item">
-          <button className={`nav-link ${activeTab === 'materias' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('materias'); loadMaterias(); }}>
-            <i className="bi bi-book me-1"></i> Materias
-          </button>
-        </li>
-        <li className="nav-item">
-          <button className={`nav-link ${activeTab === 'comisiones' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('comisiones'); loadComisiones(); loadMaterias(); loadUsers(); }}>
-            <i className="bi bi-collection me-1"></i> Comisiones
           </button>
         </li>
       </ul>

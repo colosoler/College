@@ -25,6 +25,21 @@ export const GestionComisiones = () => {
     }
   };
 
+  const groupedComisiones = comisionMaterias.reduce((groups, cm) => {
+    const commission = cm.comision;
+    if (!commission) return groups;
+    if (!groups[commission.id]) {
+      groups[commission.id] = {
+        ...commission,
+        materias: [],
+      };
+    }
+    groups[commission.id].materias.push(cm.materia);
+    return groups;
+  }, {});
+
+  const commissionGroups = Object.values(groupedComisiones);
+
   if (loading) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
@@ -50,23 +65,26 @@ export const GestionComisiones = () => {
         </div>
       ) : (
         <div className="row g-4">
-          {comisionMaterias.map(cm => (
-            <div key={cm.id} className="col-md-6 col-lg-4">
+          {commissionGroups.map((commission) => (
+            <div key={commission.id} className="col-md-6 col-lg-4">
               <div className="card-edu h-100" style={{ cursor: 'pointer' }}
-                   onClick={() => navigate(`/profesor/comision/${cm.comision?.id || cm.comisionId}`)}>
+                   onClick={() => navigate(`/profesor/comision/${commission.id}`)}>
                 <div className="card-body">
-                  <h5 className="card-title fw-semibold mb-1">{cm.materia?.nombre}</h5>
+                  <h5 className="card-title fw-semibold mb-1">{commission.nombre}</h5>
                   <p className="text-muted small mb-3">
-                    Comisión: {cm.comision?.nombre} — {cm.comision?.anio}° año {cm.comision?.turno ? `(${cm.comision.turno})` : ''}
+                    {commission.anio}° año {commission.turno ? `— ${commission.turno}` : ''}
                   </p>
+                  <div className="mb-3">
+                    <span className="badge bg-secondary me-2">{commission.materias.length} materias</span>
+                  </div>
                   <div className="text-center">
-                    <p className="mb-0 fw-bold">{cm._count?.materiales || 0}</p>
-                    <small className="text-muted">Materiales</small>
+                    <p className="mb-0 fw-bold">{commission.materias.map((m) => m?.nombre).join(', ')}</p>
+                    <small className="text-muted">Presioná para ver materias</small>
                   </div>
                 </div>
                 <div className="card-footer bg-transparent border-0 pt-0 text-center">
                   <small className="text-primary-edu">
-                    <i className="bi bi-eye me-1"></i>Ver Comisión
+                    <i className="bi bi-folder2-open me-1"></i>Ver materias
                   </small>
                 </div>
               </div>

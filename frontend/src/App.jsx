@@ -10,6 +10,7 @@ import { GestionComisiones } from './Apps/Profesor/GestionComisiones'
 import { MaterialForm } from './Apps/Profesor/MaterialForm'
 import { ProfesorMateriales } from './Apps/Profesor/ProfesorMateriales'
 import { ComisionDetail } from './Apps/Profesor/ComisionDetail'
+import { ProfesorMateriaDetail } from './Apps/Profesor/ProfesorMateriaDetail'
 
 // Alumno pages
 import { AlumnoDashboard } from './Apps/Alumno/AlumnoDashboard'
@@ -19,6 +20,9 @@ import { AlumnoMateriaDetail } from './Apps/Alumno/AlumnoMateriaDetail'
 
 // Admin pages
 import { AdminDashboard } from './Apps/Admin/AdminDashboard'
+import { AdminMaterias } from './Apps/Admin/AdminMaterias'
+import { AdminComisiones } from './Apps/Admin/AdminComisiones'
+import { AdminMateriales } from './Apps/Admin/AdminMateriales'
 
 // Common pages
 import { ProfilePage } from './Apps/ProfilePage'
@@ -102,6 +106,21 @@ function App() {
                   <AdminDashboard/>
                 </PrivateRoute>
               } />
+              <Route path="/admin/materias" element={
+                <PrivateRoute requiredRole="ADMIN">
+                  <AdminMaterias/>
+                </PrivateRoute>
+              } />
+              <Route path="/admin/materiales" element={
+                <PrivateRoute requiredRole="ADMIN">
+                  <AdminMateriales/>
+                </PrivateRoute>
+              } />
+              <Route path="/admin/comisiones" element={
+                <PrivateRoute requiredRole="ADMIN">
+                  <AdminComisiones/>
+                </PrivateRoute>
+              } />
 
               {/* ========== RUTAS PROFESOR ========== */}
               <Route path="/profesor/dashboard" element={
@@ -132,6 +151,11 @@ function App() {
               <Route path="/profesor/comision/:id" element={
                 <PrivateRoute requiredRole="PROFESOR">
                   <ComisionDetail/>
+                </PrivateRoute>
+              } />
+              <Route path="/profesor/comision/:id/materia/:materiaId" element={
+                <PrivateRoute requiredRole="PROFESOR">
+                  <ProfesorMateriaDetail/>
                 </PrivateRoute>
               } />
 

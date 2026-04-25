@@ -36,7 +36,7 @@ export const ProfesorMateriales = () => {
   const [materiales, setMateriales] = useState([]);
   const [comisiones, setComisiones] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ comisionId: '', tipo: '', query: '' });
+  const [filters, setFilters] = useState({ comisionId: '', materiaId: '', tipo: '', query: '' });
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [alert, setAlert] = useState(null);
@@ -61,16 +61,20 @@ export const ProfesorMateriales = () => {
     try {
       setLoading(true);
       const params = { page, limit: 12 };
-      if (filters.query) params.titulo = filters.query;
+      if (filters.query) params.query = filters.query;
       if (filters.tipo) params.tipo = filters.tipo;
       if (filters.comisionId) params.comisionId = filters.comisionId;
+      if (filters.materiaId) params.materiaId = filters.materiaId;
+
+      console.log('Filtros aplicados en Profesor:', filters);
+      console.log('Parámetros enviados en Profesor:', params);
 
       const res = await materialService.getByProfesor(params);
       const data = res.data;
       setMateriales(data?.data || []);
       setPagination({ totalPages: data?.totalPages || 1, total: data?.total || 0 });
     } catch (error) {
-      console.error('Error:', error);
+      console.error('Error cargando materiales:', error);
     } finally {
       setLoading(false);
     }
@@ -97,6 +101,9 @@ export const ProfesorMateriales = () => {
     }
   };
 
+  const materias = Array.from(new Map(comisiones.map((c) => [c.materia?.id, c.materia])).values()).filter(Boolean);
+  const comisionesOptions = Array.from(new Map(comisiones.map((c) => [c.comision?.id, c.comision])).values()).filter(Boolean);
+
   return (
     <div className="container py-4">
       {/* Header */}
@@ -119,25 +126,32 @@ export const ProfesorMateriales = () => {
       {/* Filters */}
       <div className="card-edu p-3 mb-4">
         <div className="row g-3 align-items-center">
-          <div className="col-md-4">
+          <div className="col-12 col-md-4">
             <div className="search-bar">
               <i className="bi bi-search search-icon"></i>
               <input type="text" className="form-control" placeholder="Buscar materiales..."
                      value={filters.query} onChange={(e) => handleFilterChange('query', e.target.value)} />
             </div>
           </div>
-          <div className="col-md-3">
-            <select className="form-select form-control-edu" value={filters.comisionId}
-                    onChange={(e) => handleFilterChange('comisionId', e.target.value)}>
-              <option value="">Todas las comisiones</option>
-              {comisiones.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.materia?.nombre} — {c.comision?.nombre}
-                </option>
+          <div className="col-12 col-md-2">
+            <select className="form-select form-control-edu" value={filters.materiaId}
+                    onChange={(e) => handleFilterChange('materiaId', e.target.value)}>
+              <option value="">Todas las materias</option>
+              {materias.map((m) => (
+                <option key={m.id} value={m.id}>{m.nombre}</option>
               ))}
             </select>
           </div>
-          <div className="col-md-3">
+          <div className="col-12 col-md-2">
+            <select className="form-select form-control-edu" value={filters.comisionId}
+                    onChange={(e) => handleFilterChange('comisionId', e.target.value)}>
+              <option value="">Todas las comisiones</option>
+              {comisionesOptions.map((c) => (
+                <option key={c.id} value={c.id}>{c.nombre}</option>
+              ))}
+            </select>
+          </div>
+          <div className="col-12 col-md-2">
             <select className="form-select form-control-edu" value={filters.tipo}
                     onChange={(e) => handleFilterChange('tipo', e.target.value)}>
               {TIPOS_MATERIAL.map(t => (
@@ -145,9 +159,9 @@ export const ProfesorMateriales = () => {
               ))}
             </select>
           </div>
-          <div className="col-md-2">
+          <div className="col-12 col-md-2">
             <button className="btn btn-outline-primary w-100"
-                    onClick={() => { setFilters({ comisionId: '', tipo: '', query: '' }); setPage(1); }}>
+                    onClick={() => { setFilters({ comisionId: '', materiaId: '', tipo: '', query: '' }); setPage(1); }}>
               Limpiar
             </button>
           </div>

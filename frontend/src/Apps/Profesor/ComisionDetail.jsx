@@ -93,7 +93,8 @@ export const ComisionDetail = () => {
         <div className="row g-3 mb-4">
           {comision.materias.map(cm => (
             <div key={cm.id} className="col-md-6 col-lg-4">
-              <div className="card-edu p-3">
+              <div className="card-edu p-3" style={{ cursor: 'pointer' }}
+                   onClick={() => navigate(`/profesor/comision/${id}/materia/${cm.materia?.id}`)}>
                 <h6 className="fw-semibold mb-1">{cm.materia?.nombre}</h6>
                 <small className="text-muted">Prof: {cm.profesor?.name} {cm.profesor?.surname}</small>
                 <div className="mt-2">

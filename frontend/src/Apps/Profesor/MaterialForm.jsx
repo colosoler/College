@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { materialService, comisionService } from '../../Services/api';
 import '../../styles/custom-theme.css';
 
@@ -32,10 +32,12 @@ export const MaterialForm = () => {
 
   const [formData, setFormData] = useState({
     titulo: '', descripcion: '', tipo: 'APUNTE',
-    comisionMateriaId: '',
+    comisionId: '', materiaId: '', comisionMateriaId: '',
     numeroParcial: '', añoCursada: new Date().getFullYear(),
     archivo: ''
   });
+
+  const location = useLocation();
 
   useEffect(() => {
     loadInitialData();
@@ -48,13 +50,28 @@ export const MaterialForm = () => {
       const cmList = comisionesRes.data?.data || comisionesRes.data || [];
       setComisionMaterias(Array.isArray(cmList) ? cmList : []);
 
+      if (!isEditing && location.state?.comisionMateriaId) {
+        const cm = cmList.find((item) => String(item.id) === String(location.state.comisionMateriaId));
+        if (cm) {
+          setFormData((prev) => ({
+            ...prev,
+            comisionId: cm.comision?.id || '',
+            materiaId: cm.materia?.id || '',
+            comisionMateriaId: cm.id,
+          }));
+        }
+      }
+
       if (isEditing) {
         const res = await materialService.getById(id);
         const material = res.data?.data || res.data;
+        const cm = cmList.find((item) => item.id === material.comisionMateriaId);
         setFormData({
           titulo: material.titulo || '',
           descripcion: material.descripcion || '',
           tipo: material.tipo || 'APUNTE',
+          comisionId: cm?.comision?.id || '',
+          materiaId: cm?.materia?.id || '',
           comisionMateriaId: material.comisionMateriaId || '',
           numeroParcial: material.numeroParcial || '',
           añoCursada: material.añoCursada || new Date().getFullYear(),
@@ -76,6 +93,28 @@ export const MaterialForm = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'comisionId') {
+      setFormData((prev) => ({
+        ...prev,
+        comisionId: value,
+        materiaId: '',
+        comisionMateriaId: '',
+      }));
+      return;
+    }
+
+    if (name === 'materiaId') {
+      const cm = comisionMaterias.find(
+        (item) => String(item.comision?.id) === String(formData.comisionId) && String(item.materia?.id) === String(value)
+      );
+      setFormData((prev) => ({
+        ...prev,
+        materiaId: value,
+        comisionMateriaId: cm?.id || '',
+      }));
+      return;
+    }
+
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
@@ -225,18 +264,38 @@ export const MaterialForm = () => {
               </div>
 
               {/* Materia/Comisión (ComisionMateria selection) */}
-              <div className="mb-3">
-                <label className="form-label form-label-edu">Materia / Comisión *</label>
-                <select name="comisionMateriaId" className="form-select form-control-edu"
-                        value={formData.comisionMateriaId} onChange={handleChange} required>
-                  <option value="">Seleccionar...</option>
-                  {comisionMaterias.map(cm => (
-                    <option key={cm.id} value={cm.id}>
-                      {cm.materia?.nombre} — {cm.comision?.nombre} ({cm.comision?.anio}° año)
-                    </option>
-                  ))}
-                </select>
-                <small className="text-muted">El material estará disponible para los alumnos de esta comisión</small>
+<div className="row g-3">
+                <div className="col-md-6">
+                  <label className="form-label form-label-edu">Comisión *</label>
+                  <select name="comisionId" className="form-select form-control-edu"
+                          value={formData.comisionId} onChange={handleChange} required>
+                    <option value="">Seleccionar comisión...</option>
+                    {Array.from(new Map(comisionMaterias.map((cm) => [cm.comision?.id, cm.comision])).values())
+                      .filter(Boolean)
+                      .map((comision) => (
+                        <option key={comision.id} value={comision.id}>
+                          {comision.nombre} ({comision.anio}° año{comision.turno ? ` - ${comision.turno}` : ''})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="col-md-6">
+                  <label className="form-label form-label-edu">Materia *</label>
+                  <select name="materiaId" className="form-select form-control-edu"
+                          value={formData.materiaId} onChange={handleChange} required disabled={!formData.comisionId}>
+                    <option value="">{formData.comisionId ? 'Seleccionar materia...' : 'Seleccioná comisión primero'}</option>
+                    {comisionMaterias
+                      .filter((cm) => String(cm.comision?.id) === String(formData.comisionId))
+                      .map((cm) => (
+                        <option key={cm.materia?.id} value={cm.materia?.id}>
+                          {cm.materia?.nombre}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+              <div className="mt-2 text-muted small">
+                El material estará disponible para los alumnos de la comisión seleccionada.
               </div>
 
               {/* Año cursada */}
