@@ -17,17 +17,17 @@ export const ProfesorDashboard = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [materialesRes, comisionesRes] = await Promise.all([
-        materialService.getByProfesor(),
+      const [statsRes, comisionesRes] = await Promise.all([
+        materialService.getProfesorStats(),
         comisionService.getMyComisiones()
       ]);
 
-      const materialesData = materialesRes.data;
+      const statsData = statsRes.data?.data || {};
       const cmList = comisionesRes.data?.data || comisionesRes.data || [];
       setComisionMaterias(Array.isArray(cmList) ? cmList : []);
 
       setStats({
-        totalMateriales: materialesData?.total || materialesData?.data?.length || 0,
+        totalMateriales: statsData.totalMateriales || 0,
         totalAsignaciones: cmList.length
       });
     } catch (error) {
@@ -44,6 +44,19 @@ export const ProfesorDashboard = () => {
       </div>
     );
   }
+
+  const comisionesAsignadas = Object.values(
+    comisionMaterias.reduce((groups, cm) => {
+      const comision = cm.comision;
+      if (!comision) return groups;
+      if (!groups[comision.id]) {
+        groups[comision.id] = { ...comision, materias: [], materiales: 0 };
+      }
+      groups[comision.id].materias.push(cm.materia);
+      groups[comision.id].materiales += cm._count?.materiales || 0;
+      return groups;
+    }, {})
+  );
 
   return (
     <div className="container py-4">
@@ -110,9 +123,9 @@ export const ProfesorDashboard = () => {
         </div>
       </div>
 
-      {/* Mis Materias Asignadas */}
-      <h5 className="fw-semibold mb-3"><i className="bi bi-book me-2"></i>Mis Materias Asignadas</h5>
-      {comisionMaterias.length === 0 ? (
+      {/* Mis Comisiones */}
+      <h5 className="fw-semibold mb-3"><i className="bi bi-collection me-2"></i>Mis Comisiones</h5>
+      {comisionesAsignadas.length === 0 ? (
         <div className="text-center py-5">
           <i className="bi bi-book" style={{ fontSize: '4rem', color: 'var(--border-color)' }}></i>
           <h4 className="mt-3">No tenés materias asignadas</h4>
@@ -120,20 +133,23 @@ export const ProfesorDashboard = () => {
         </div>
       ) : (
         <div className="row g-3">
-          {comisionMaterias.map(cm => (
-            <div key={cm.id} className="col-md-6 col-lg-4">
-              <div className="card-edu h-100">
+          {comisionesAsignadas.map((comision) => (
+            <div key={comision.id} className="col-md-6 col-lg-4">
+              <Link to={`/profesor/comision/${comision.id}`} className="card-edu h-100 text-decoration-none d-block">
                 <div className="card-body">
-                  <h6 className="fw-semibold mb-1">{cm.materia?.nombre}</h6>
+                  <h6 className="fw-semibold mb-1 text-primary-edu">{comision.nombre}</h6>
                   <p className="text-muted small mb-2">
-                    Comisión: {cm.comision?.nombre} — {cm.comision?.anio}° año {cm.comision?.turno ? `(${cm.comision.turno})` : ''}
+                    {comision.anio}° año {comision.turno ? `(${comision.turno})` : ''}
                   </p>
-                  <div className="text-center">
-                    <p className="mb-0 fw-bold">{cm._count?.materiales || 0}</p>
-                    <small className="text-muted">Materiales</small>
+                  <div className="d-flex justify-content-between align-items-center">
+                    <span className="badge bg-secondary">{comision.materias.length} materias</span>
+                    <span className="text-muted small">{comision.materiales} materiales</span>
+                  </div>
+                  <div className="small text-muted mt-3">
+                    {comision.materias.map((materia) => materia?.nombre).filter(Boolean).join(', ')}
                   </div>
                 </div>
-              </div>
+              </Link>
             </div>
           ))}
         </div>

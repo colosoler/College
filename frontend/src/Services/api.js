@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -62,6 +62,9 @@ export const materialService = {
   
   // Get materials uploaded by profesor
   getByProfesor: (params = {}) => api.get('/materials/profesor', { params }),
+
+  // Get lightweight stats for profesor dashboard
+  getProfesorStats: () => api.get('/materials/profesor/stats'),
   
   // Upload material file
   uploadFile: (file) => {
@@ -83,7 +86,17 @@ export const materialService = {
   
   // Search materials
   search: (query, params = {}) => 
-    api.get('/materials/search', { params: { q: query, ...params } })
+    api.get('/materials/search', { params: { query, ...params } })
+};
+
+// ============ ACTIVIDADES ============
+export const actividadService = {
+  create: (data) => api.post('/actividades', data),
+  getForProfesor: (params = {}) => api.get('/actividades/profesor', { params }),
+  getByProfesor: (id) => api.get(`/actividades/profesor/${id}`),
+  getForAlumno: (params = {}) => api.get('/actividades/alumno', { params }),
+  getByAlumno: (id) => api.get(`/actividades/alumno/${id}`),
+  submit: (id, data) => api.post(`/actividades/${id}/responder`, data),
 };
 
 // ============ COMISIONES ============

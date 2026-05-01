@@ -34,6 +34,26 @@ const mapMaterialToMaterialWithUser = (material: any): MaterialWithUser => {
   } as MaterialWithUser;
 };
 
+const buildMaterialQueryFilter = (query?: string) => {
+  const search = query?.trim();
+  if (!search) return undefined;
+
+  return [
+    { titulo: { contains: search, mode: Prisma.QueryMode.insensitive } },
+    { descripcion: { contains: search, mode: Prisma.QueryMode.insensitive } },
+    {
+      comisionMateria: {
+        materia: { nombre: { contains: search, mode: Prisma.QueryMode.insensitive } },
+      },
+    },
+    {
+      comisionMateria: {
+        comision: { nombre: { contains: search, mode: Prisma.QueryMode.insensitive } },
+      },
+    },
+  ];
+};
+
 // Obtener todos los materiales (ADMIN)
 export async function getAllMaterials(page: number = 1, limit: number = 10) {
   const skip = (page - 1) * limit;
@@ -74,11 +94,9 @@ export async function getMaterialesByProfesor(
   if (filters?.tipo) {
     where.tipo = filters.tipo;
   }
-  if (filters?.query) {
-    where.OR = [
-      { titulo: { contains: filters.query, mode: 'insensitive' } },
-      { descripcion: { contains: filters.query, mode: 'insensitive' } },
-    ];
+  const queryFilter = buildMaterialQueryFilter(filters?.query);
+  if (queryFilter) {
+    where.OR = queryFilter;
   }
 
   const skip = (page - 1) * limit;
@@ -127,11 +145,9 @@ export async function getMaterialesForAlumno(
   if (filters?.tipo) {
     where.tipo = filters.tipo;
   }
-  if (filters?.query) {
-    where.OR = [
-      { titulo: { contains: filters.query, mode: 'insensitive' } },
-      { descripcion: { contains: filters.query, mode: 'insensitive' } },
-    ];
+  const queryFilter = buildMaterialQueryFilter(filters?.query);
+  if (queryFilter) {
+    where.OR = queryFilter;
   }
 
   const skip = (page - 1) * limit;
@@ -171,8 +187,8 @@ export async function findMaterials(
   page: number = 1,
   limit: number = 10
 ) {
-  const query = filters.query as string | undefined;
-  const { query: _, page: __, limit: ___, ...directFilters } = filters;
+  const query = (filters.query || filters.q) as string | undefined;
+  const { query: _, q: __q, page: __, limit: ___, ...directFilters } = filters;
 
   const processedDirectFilters: Record<string, number | string> = {};
   for (const key in directFilters) {
@@ -186,17 +202,20 @@ export async function findMaterials(
     }
   }
 
-  const directFilterArray = Object.keys(processedDirectFilters).map((key) => ({
-    [key]: processedDirectFilters[key],
-  }));
+  const directFilterArray = Object.keys(processedDirectFilters).map((key) => {
+    const value = processedDirectFilters[key];
+
+    if (key === 'comisionId') return { comisionMateria: { comisionId: value } };
+    if (key === 'materiaId') return { comisionMateria: { materiaId: value } };
+    if (key === 'profesorId') return { comisionMateria: { profesorId: value } };
+
+    return { [key]: value };
+  });
 
   const textSearchFilter = query
     ? (() => {
         const q = String(query).toLowerCase();
-        const or: any[] = [
-          { titulo: { contains: query, mode: Prisma.QueryMode.insensitive } },
-          { descripcion: { contains: query, mode: Prisma.QueryMode.insensitive } },
-        ];
+        const or: any[] = buildMaterialQueryFilter(query) || [];
         const tipoMatches = Object.values(TipoMaterial).filter((v) => String(v).toLowerCase().includes(q));
         if (tipoMatches.length > 0) {
           or.push({ tipo: { in: tipoMatches } });
@@ -297,12 +316,28 @@ export async function updateMaterial(
     throw error;
   }
 
+  const nextComisionMateriaId = updateData.comisionMateriaId;
+  if (nextComisionMateriaId !== undefined) {
+    const cm = await prisma.comisionMateria.findUnique({ where: { id: nextComisionMateriaId } });
+    if (!cm) {
+      const error = new Error('Asignación comisión-materia no encontrada');
+      (error as any).statusCode = 404;
+      throw error;
+    }
+    if (cm.profesorId !== profesorId) {
+      const error = new Error('No tienes permiso para mover este material a esa comisión/materia');
+      (error as any).statusCode = 403;
+      throw error;
+    }
+  }
+
   return prisma.material.update({
     where: { id },
     data: {
       ...(updateData.titulo !== undefined ? { titulo: updateData.titulo } : {}),
       ...(updateData.archivo !== undefined ? { archivo: updateData.archivo } : {}),
       ...(updateData.tipo !== undefined ? { tipo: updateData.tipo } : {}),
+      ...(nextComisionMateriaId !== undefined ? { comisionMateriaId: nextComisionMateriaId } : {}),
       ...(updateData.descripcion !== undefined ? { descripcion: updateData.descripcion } : {}),
       ...(updateData.numeroParcial !== undefined ? { numeroParcial: updateData.numeroParcial } : {}),
       ...(updateData.añoCursada !== undefined ? { añoCursada: updateData.añoCursada } : {}),

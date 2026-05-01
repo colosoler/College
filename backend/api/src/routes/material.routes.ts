@@ -8,6 +8,9 @@ import { fileUpload } from '../middlewares/upload.middleware';
 const router = Router();
 
 // Rutas específicas ANTES de /:id para evitar conflictos
+// Estadisticas del profesor autenticado
+router.get('/profesor/stats', authenticate, authorize('PROFESOR', 'ADMIN'), materialController.getProfesorStats);
+
 // Materiales del profesor autenticado
 router.get('/profesor', authenticate, authorize('PROFESOR', 'ADMIN'), materialController.getMaterialsByProfesor);
 
@@ -16,6 +19,9 @@ router.get('/alumno', authenticate, authorize('ALUMNO', 'ADMIN'), materialContro
 
 // Materiales por comision
 router.get('/comision/:comisionId', authenticate, materialController.getMaterialsByComision);
+
+// Busqueda de materiales con filtros
+router.get('/search', authenticate, materialController.findMaterials);
 
 // Subida de archivos
 router.post(

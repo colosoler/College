@@ -10,7 +10,7 @@
   font-family: var(--font-family) !important;
 
   /* Fondo con imagen */
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/images/EdificioUTN.jpeg') !important;
+  background: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.38)), url('/images/EdificioUTN.webp') !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
   background-size: cover !important;

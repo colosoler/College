@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { materialService, comisionService } from '../../Services/api';
+import { useDebouncedValue } from '../../Hooks/useDebouncedValue';
 import '../../styles/custom-theme.css';
 
 const TIPOS_MATERIAL = [
@@ -41,6 +42,7 @@ export const ProfesorMateriales = () => {
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [alert, setAlert] = useState(null);
   const [deleteModal, setDeleteModal] = useState({ show: false, materialId: null });
+  const debouncedQuery = useDebouncedValue(filters.query.trim(), 350);
 
   useEffect(() => {
     loadComisiones();
@@ -48,7 +50,7 @@ export const ProfesorMateriales = () => {
 
   useEffect(() => {
     loadMateriales();
-  }, [filters, page]);
+  }, [filters.comisionId, filters.materiaId, filters.tipo, debouncedQuery, page]);
 
   const loadComisiones = async () => {
     try {
@@ -61,13 +63,10 @@ export const ProfesorMateriales = () => {
     try {
       setLoading(true);
       const params = { page, limit: 12 };
-      if (filters.query) params.query = filters.query;
+      if (debouncedQuery) params.query = debouncedQuery;
       if (filters.tipo) params.tipo = filters.tipo;
       if (filters.comisionId) params.comisionId = filters.comisionId;
       if (filters.materiaId) params.materiaId = filters.materiaId;
-
-      console.log('Filtros aplicados en Profesor:', filters);
-      console.log('Parámetros enviados en Profesor:', params);
 
       const res = await materialService.getByProfesor(params);
       const data = res.data;
@@ -81,7 +80,11 @@ export const ProfesorMateriales = () => {
   };
 
   const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    setFilters(prev => {
+      const next = { ...prev, [key]: value };
+      if (key === 'comisionId') next.materiaId = '';
+      return next;
+    });
     setPage(1);
   };
 
@@ -96,13 +99,22 @@ export const ProfesorMateriales = () => {
       setDeleteModal({ show: false, materialId: null });
       showAlert('Material eliminado');
       loadMateriales();
-    } catch (error) {
+    } catch {
       showAlert('Error al eliminar', 'danger');
     }
   };
 
-  const materias = Array.from(new Map(comisiones.map((c) => [c.materia?.id, c.materia])).values()).filter(Boolean);
-  const comisionesOptions = Array.from(new Map(comisiones.map((c) => [c.comision?.id, c.comision])).values()).filter(Boolean);
+  const materias = useMemo(() => {
+    const filtered = filters.comisionId
+      ? comisiones.filter((cm) => String(cm.comision?.id) === String(filters.comisionId))
+      : comisiones;
+    return Array.from(new Map(filtered.map((c) => [c.materia?.id, c.materia])).values()).filter(Boolean);
+  }, [comisiones, filters.comisionId]);
+
+  const comisionesOptions = useMemo(
+    () => Array.from(new Map(comisiones.map((c) => [c.comision?.id, c.comision])).values()).filter(Boolean),
+    [comisiones]
+  );
 
   return (
     <div className="container py-4">

@@ -37,6 +37,7 @@ export interface UpdateMaterialRequest {
     titulo?: string;
     archivo?: string;
     tipo?: TipoMaterial;
+    comisionMateriaId?: number;
     descripcion?: string;
     numeroParcial?: number | null;
     añoCursada?: number;

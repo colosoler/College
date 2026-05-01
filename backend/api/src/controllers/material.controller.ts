@@ -54,9 +54,6 @@ export async function uploadMaterialFile(
   next: NextFunction
 ) {
   try {
-    console.log('uploadMaterialFile - req.file:', req.file);
-    console.log('uploadMaterialFile - req.body:', req.body);
-
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No se envió ningún archivo.' });
     }
@@ -148,13 +145,21 @@ export async function getMaterialsByProfesor(req: Request, res: Response, next: 
     if (req.query.comisionId) filters.comisionId = Number(req.query.comisionId);
     if (req.query.materiaId) filters.materiaId = Number(req.query.materiaId);
     if (req.query.tipo) filters.tipo = req.query.tipo as TipoMaterial;
-    if (req.query.query) filters.query = req.query.query as string;
-
-    console.log('Filtros recibidos en backend profesor:', filters);
-    console.log('Query params profesor:', req.query);
+    if (req.query.query || req.query.q) filters.query = (req.query.query || req.query.q) as string;
 
     const result = await materialService.getMaterialesByProfesor(profesorId, filters, page, limit);
     res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Estadisticas livianas del profesor autenticado
+export async function getProfesorStats(req: Request, res: Response, next: NextFunction) {
+  try {
+    const profesorId = (req as any).user.id;
+    const result = await materialService.getProfesorStats(profesorId);
+    res.json({ success: true, data: result });
   } catch (error) {
     next(error);
   }
@@ -172,7 +177,7 @@ export async function getMaterialsForAlumno(req: Request, res: Response, next: N
     if (req.query.materiaId) filters.materiaId = Number(req.query.materiaId);
     if (req.query.profesorId) filters.profesorId = Number(req.query.profesorId);
     if (req.query.tipo) filters.tipo = req.query.tipo as TipoMaterial;
-    if (req.query.query) filters.query = req.query.query as string;
+    if (req.query.query || req.query.q) filters.query = (req.query.query || req.query.q) as string;
 
     const result = await materialService.getMaterialesForAlumno(alumnoId, filters, page, limit);
     res.json({ success: true, ...result });

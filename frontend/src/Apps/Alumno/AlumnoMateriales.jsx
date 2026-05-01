@@ -94,7 +94,7 @@ export const AlumnoMateriales = () => {
         await navigator.clipboard.writeText(url);
         showAlert('Enlace copiado al portapapeles');
       }
-    } catch (e) { /* user cancelled */ }
+    } catch { /* user cancelled */ }
   };
 
   return (
@@ -124,7 +124,16 @@ export const AlumnoMateriales = () => {
                      value={filters.query} onChange={(e) => handleFilterChange('query', e.target.value)} />
             </div>
           </div>
-          <div className="col-md-4">
+          <div className="col-md-3">
+            <select className="form-select form-control-edu" value={filters.comisionId}
+                    onChange={(e) => handleFilterChange('comisionId', e.target.value)}>
+              <option value="">Todas las comisiones</option>
+              {comisiones.map((comision) => (
+                <option key={comision.id} value={comision.id}>{comision.nombre}</option>
+              ))}
+            </select>
+          </div>
+          <div className="col-md-3">
             <select className="form-select form-control-edu" value={filters.tipo}
                     onChange={(e) => handleFilterChange('tipo', e.target.value)}>
               {TIPOS_MATERIAL.map(t => (
@@ -134,7 +143,7 @@ export const AlumnoMateriales = () => {
           </div>
           <div className="col-md-2">
             <button className="btn btn-outline-primary w-100"
-                    onClick={() => { setFilters({ tipo: '', query: '' }); setPage(1); }}>
+                    onClick={() => { setFilters({ comisionId: '', tipo: '', query: '' }); setPage(1); }}>
               Limpiar
             </button>
           </div>
