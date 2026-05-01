@@ -414,7 +414,7 @@ export function AdminDashboard() {
 
       <div className="row g-3 mb-4">
         <div className="col-md-4">
-          <Link to="/admin/materias" className="card h-100 border-0 shadow-sm text-decoration-none text-dark">
+          <Link to="/admin/materias/listado" className="card h-100 border-0 shadow-sm text-decoration-none text-dark">
             <div className="card-body">
               <h5 className="card-title">Gestión de Materias</h5>
               <p className="card-text text-muted">Crear, editar y revisar materias desde un espacio dedicado.</p>
@@ -430,7 +430,7 @@ export function AdminDashboard() {
           </Link>
         </div>
         <div className="col-md-4">
-          <Link to="/admin/comisiones" className="card h-100 border-0 shadow-sm text-decoration-none text-dark">
+          <Link to="/admin/comisiones/listado" className="card h-100 border-0 shadow-sm text-decoration-none text-dark">
             <div className="card-body">
               <h5 className="card-title">Gestión de Comisiones</h5>
               <p className="card-text text-muted">Crear comisiones y asignar materias/alumnos en pantalla separada.</p>

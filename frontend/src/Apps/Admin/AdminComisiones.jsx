@@ -1,16 +1,24 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { comisionService, materiaService, userService } from '../../Services/api';
+import { DeleteConfirm } from '../../Components/DeleteConfirm';
 import '../../styles/admin-panel.css';
 
+const initialComision = { nombre: '', anio: 1, turno: '', descripcion: '' };
+
+const readList = (response) => {
+  const data = response.data?.data || response.data || [];
+  return Array.isArray(data) ? data : [];
+};
+
 export function AdminComisiones() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isListView = location.pathname.endsWith('/listado');
   const [comisiones, setComisiones] = useState([]);
   const [materias, setMaterias] = useState([]);
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [newComision, setNewComision] = useState({ nombre: '', anio: 1, turno: '', descripcion: '' });
+  const [newComision, setNewComision] = useState(initialComision);
   const [editingComision, setEditingComision] = useState(null);
   const [selectedComision, setSelectedComision] = useState(null);
   const [expandedYear, setExpandedYear] = useState(null);
@@ -18,8 +26,14 @@ export function AdminComisiones() {
   const [alumnoQuery, setAlumnoQuery] = useState('');
   const [alumnoResults, setAlumnoResults] = useState([]);
   const [alumnoSearching, setAlumnoSearching] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [removeMateriaTarget, setRemoveMateriaTarget] = useState(null);
+  const [removeAlumnoTarget, setRemoveAlumnoTarget] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const searchTimeout = useRef(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     loadComisiones();
@@ -31,8 +45,7 @@ export function AdminComisiones() {
     setLoading(true);
     try {
       const res = await comisionService.getAll();
-      const data = res.data?.data || res.data || [];
-      setComisiones(Array.isArray(data) ? data : []);
+      setComisiones(readList(res));
     } catch {
       setError('Error al cargar comisiones');
     } finally {
@@ -53,8 +66,7 @@ export function AdminComisiones() {
   const loadUsers = async () => {
     try {
       const res = await userService.getAll();
-      const data = res.data?.data || res.data || [];
-      setUsers(Array.isArray(data) ? data : []);
+      setUsers(readList(res));
     } catch {
       setUsers([]);
     }
@@ -63,103 +75,120 @@ export function AdminComisiones() {
   const loadComisionDetail = async (id) => {
     try {
       const res = await comisionService.getById(id);
-      setSelectedComision(res.data);
+      setSelectedComision(res.data?.data || res.data);
     } catch {
       setError('Error al cargar comisión seleccionada');
     }
   };
 
-  const handleCreateComision = async (e) => {
-    e.preventDefault();
+  const comisionesByYear = useMemo(() => {
+    return comisiones.reduce((acc, comision) => {
+      const year = comision.anio || 1;
+      if (!acc[year]) acc[year] = [];
+      acc[year].push(comision);
+      return acc;
+    }, {});
+  }, [comisiones]);
+
+  const years = Object.keys(comisionesByYear).sort((a, b) => Number(a) - Number(b));
+  const profesores = users.filter((user) => user.role === 'PROFESOR');
+  const assignedMateriaIds = new Set((selectedComision?.materias || []).map((cm) => cm.materia?.id));
+  const materiasForComision = selectedComision
+    ? materias.filter((materia) => materia.anio === selectedComision.anio && !assignedMateriaIds.has(materia.id))
+    : [];
+
+  const clearMessages = () => {
     setError('');
     setSuccess('');
+  };
+
+  const handleCreateComision = async (event) => {
+    event.preventDefault();
+    clearMessages();
+    setSaving(true);
     try {
       await comisionService.create({
-        nombre: newComision.nombre,
+        nombre: newComision.nombre.trim(),
         anio: Number(newComision.anio),
         turno: newComision.turno || undefined,
-        descripcion: newComision.descripcion || undefined
+        descripcion: newComision.descripcion.trim() || undefined,
       });
+      setNewComision(initialComision);
+      await loadComisiones();
       setSuccess('Comisión creada correctamente');
-      setNewComision({ nombre: '', anio: 1, turno: '', descripcion: '' });
-      loadComisiones();
-      navigate('/admin/comisiones');
+      navigate('/admin/comisiones/listado');
     } catch (err) {
       setError(err.response?.data?.message || 'Error al crear comisión');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleUpdateComision = async (e) => {
-    e.preventDefault();
+  const handleUpdateComision = async (event) => {
+    event.preventDefault();
     if (!editingComision) return;
-    setError('');
-    setSuccess('');
+    clearMessages();
+    setSaving(true);
     try {
       await comisionService.update(editingComision.id, {
-        nombre: editingComision.nombre,
+        nombre: editingComision.nombre.trim(),
         anio: Number(editingComision.anio),
         turno: editingComision.turno || undefined,
-        descripcion: editingComision.descripcion || undefined
+        descripcion: editingComision.descripcion?.trim() || undefined,
       });
-      setSuccess('Comisión actualizada correctamente');
       setEditingComision(null);
-      loadComisiones();
-      if (selectedComision?.id === editingComision.id) {
-        loadComisionDetail(editingComision.id);
-      }
-      navigate('/admin/comisiones');
+      await loadComisiones();
+      await loadComisionDetail(editingComision.id);
+      setSuccess('Comisión actualizada correctamente');
     } catch (err) {
       setError(err.response?.data?.message || 'Error al actualizar comisión');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteComision = async (id) => {
-    if (!confirm('¿Eliminar esta comisión y todo su contenido?')) return;
-    setError('');
-    setSuccess('');
+  const handleDeleteComision = async () => {
+    if (!deleteTarget) return;
+    clearMessages();
     try {
-      await comisionService.delete(id);
+      await comisionService.delete(deleteTarget.id);
+      if (selectedComision?.id === deleteTarget.id) setSelectedComision(null);
+      setDeleteTarget(null);
+      await loadComisiones();
       setSuccess('Comisión eliminada correctamente');
-      if (selectedComision?.id === id) {
-        setSelectedComision(null);
-      }
-      loadComisiones();
     } catch (err) {
       setError(err.response?.data?.message || 'Error al eliminar comisión');
     }
   };
 
-  const handleAddMateria = async (e) => {
-    e.preventDefault();
+  const handleAddMateria = async (event) => {
+    event.preventDefault();
     if (!selectedComision) return;
-    setError('');
-    setSuccess('');
+    clearMessages();
     try {
       await comisionService.addMateria(
         selectedComision.id,
         Number(addMateriaData.materiaId),
         Number(addMateriaData.profesorId)
       );
-      setSuccess('Materia asignada correctamente');
       setAddMateriaData({ materiaId: '', profesorId: '' });
-      loadComisionDetail(selectedComision.id);
-      loadComisiones();
+      await loadComisionDetail(selectedComision.id);
+      await loadComisiones();
+      setSuccess('Materia asignada correctamente');
     } catch (err) {
       setError(err.response?.data?.message || 'Error al asignar materia');
     }
   };
 
-  const handleRemoveMateria = async (comisionMateriaId) => {
-    if (!confirm('¿Quitar esta materia de la comisión?')) return;
-    setError('');
-    setSuccess('');
+  const handleRemoveMateria = async () => {
+    if (!removeMateriaTarget || !selectedComision) return;
+    clearMessages();
     try {
-      await comisionService.removeMateria(comisionMateriaId);
+      await comisionService.removeMateria(removeMateriaTarget.id);
+      setRemoveMateriaTarget(null);
+      await loadComisionDetail(selectedComision.id);
+      await loadComisiones();
       setSuccess('Materia removida correctamente');
-      if (selectedComision) {
-        loadComisionDetail(selectedComision.id);
-      }
-      loadComisiones();
     } catch (err) {
       setError(err.response?.data?.message || 'Error al quitar materia');
     }
@@ -168,16 +197,19 @@ export function AdminComisiones() {
   const handleSearchAlumno = (query) => {
     setAlumnoQuery(query);
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
-    if (query.length < 2) {
+    if (query.trim().length < 2) {
       setAlumnoResults([]);
+      setAlumnoSearching(false);
       return;
     }
 
     setAlumnoSearching(true);
     searchTimeout.current = setTimeout(async () => {
       try {
-        const res = await userService.search(query, 'ALUMNO');
-        setAlumnoResults(res.data?.data || res.data || []);
+        const res = await userService.search(query.trim(), 'ALUMNO');
+        const currentIds = new Set((selectedComision?.alumnos || []).map((ac) => ac.alumno?.id));
+        const results = readList(res).filter((alumno) => !currentIds.has(alumno.id));
+        setAlumnoResults(results);
       } catch {
         setAlumnoResults([]);
       } finally {
@@ -188,67 +220,33 @@ export function AdminComisiones() {
 
   const handleAddAlumno = async (alumnoId) => {
     if (!selectedComision) return;
-    setError('');
-    setSuccess('');
+    clearMessages();
     try {
       await comisionService.addAlumno(selectedComision.id, alumnoId);
-      setSuccess('Alumno asignado correctamente');
       setAlumnoQuery('');
       setAlumnoResults([]);
-      loadComisionDetail(selectedComision.id);
+      await loadComisionDetail(selectedComision.id);
+      setSuccess('Alumno asignado correctamente');
     } catch (err) {
       setError(err.response?.data?.message || 'Error al asignar alumno');
     }
   };
 
-  const handleRemoveAlumno = async (alumnoId) => {
-    if (!selectedComision) return;
-    if (!confirm('¿Quitar este alumno de la comisión?')) return;
-    setError('');
-    setSuccess('');
+  const handleRemoveAlumno = async () => {
+    if (!removeAlumnoTarget || !selectedComision) return;
+    clearMessages();
     try {
-      await comisionService.removeAlumno(selectedComision.id, alumnoId);
+      await comisionService.removeAlumno(selectedComision.id, removeAlumnoTarget.alumno.id);
+      setRemoveAlumnoTarget(null);
+      await loadComisionDetail(selectedComision.id);
       setSuccess('Alumno removido correctamente');
-      loadComisionDetail(selectedComision.id);
     } catch (err) {
       setError(err.response?.data?.message || 'Error al quitar alumno');
     }
   };
 
-  const profesores = users.filter((u) => u.role === 'PROFESOR');
-  const materiasForComision = selectedComision
-    ? materias.filter((m) => m.anio === selectedComision.anio)
-    : [];
-
-  const comisionesByYear = comisiones.reduce((acc, comision) => {
-    const year = comision.anio || 1;
-    if (!acc[year]) acc[year] = [];
-    acc[year].push(comision);
-    return acc;
-  }, {});
-
-  return (
-    <div className="container py-4">
-      <div className="option-wrapper mb-4">
-        <div className="option-header">
-          <div>
-            <span className="option-badge badge-teal">Administración</span>
-            <div className="option-title">Comisiones</div>
-          </div>
-          <div className="option-desc">Administra comisiones, asigna materias y gestiona alumnos desde un panel claro.</div>
-        </div>
-      </div>
-
-      <div className="d-flex align-items-center justify-content-between mb-4">
-        <div>
-          <small className="text-muted">Selecciona una comisión para ver su detalle y trabajar sobre sus materias o alumnos.</small>
-        </div>
-        <div className="d-flex gap-2">
-          <Link to="/admin/dashboard" className="btn btn-outline-secondary">Panel</Link>
-          <Link to="/admin/materias" className="btn btn-outline-secondary">Materias</Link>
-        </div>
-      </div>
-
+  const renderMessages = () => (
+    <>
       {error && (
         <div className="alert alert-danger alert-dismissible fade show">
           {error}
@@ -261,51 +259,64 @@ export function AdminComisiones() {
           <button type="button" className="btn-close" onClick={() => setSuccess('')} />
         </div>
       )}
+    </>
+  );
 
-      <div className="admin-panel-grid">
-        <div className="admin-sidebar">
-          <div className="card border-0 shadow-sm mb-4">
-            <div className="card-header bg-white">
-              <h5 className="mb-0">{editingComision ? 'Editar Comisión' : 'Nueva Comisión'}</h5>
+  if (!isListView) {
+    return (
+      <div className="container py-4">
+        <div className="admin-page-head mb-4">
+          <div>
+            <span className="option-badge badge-teal">Administración académica</span>
+            <h1 className="admin-page-title">Nueva comisión</h1>
+            <p className="admin-page-subtitle">Alta de grupos por año, división y turno.</p>
+          </div>
+          <div className="d-flex gap-2 flex-wrap">
+            <Link to="/admin/dashboard" className="btn btn-outline-secondary">Panel</Link>
+            <Link to="/admin/comisiones/listado" className="btn btn-primary">Ver comisiones</Link>
+          </div>
+        </div>
+
+        {renderMessages()}
+
+        <div className="admin-form-layout">
+          <div className="card border-0 shadow-sm">
+            <div className="admin-card-head">
+              <div className="admin-name">Datos de la comisión</div>
+              <div className="admin-meta">Después podrás asignarle materias, profesores y alumnos.</div>
             </div>
-            <div className="card-body">
-              <form onSubmit={editingComision ? handleUpdateComision : handleCreateComision}>
+            <div className="admin-card-body">
+              <form onSubmit={handleCreateComision}>
                 <div className="mb-3">
                   <label className="form-label">Nombre</label>
                   <input
                     type="text"
                     className="form-control"
-                    placeholder="Ej: 1°A, 3°B"
-                    value={editingComision ? editingComision.nombre : newComision.nombre}
-                    onChange={(e) => editingComision
-                      ? setEditingComision({ ...editingComision, nombre: e.target.value })
-                      : setNewComision({ ...newComision, nombre: e.target.value })}
+                    placeholder="Ej: 1A, 3B"
+                    value={newComision.nombre}
+                    onChange={(event) => setNewComision({ ...newComision, nombre: event.target.value })}
                     required
                   />
                 </div>
-                <div className="row g-2 mb-3">
-                  <div className="col-6">
+                <div className="row g-3">
+                  <div className="col-md-6">
                     <label className="form-label">Año</label>
                     <input
                       type="number"
                       className="form-control"
                       min={1}
                       max={7}
-                      value={editingComision ? editingComision.anio : newComision.anio}
-                      onChange={(e) => editingComision
-                        ? setEditingComision({ ...editingComision, anio: e.target.value })
-                        : setNewComision({ ...newComision, anio: e.target.value })}
+                      value={newComision.anio}
+                      onChange={(event) => setNewComision({ ...newComision, anio: event.target.value })}
                       required
                     />
                   </div>
-                  <div className="col-6">
+                  <div className="col-md-6">
                     <label className="form-label">Turno</label>
                     <select
                       className="form-select"
-                      value={editingComision ? (editingComision.turno || '') : newComision.turno}
-                      onChange={(e) => editingComision
-                        ? setEditingComision({ ...editingComision, turno: e.target.value })
-                        : setNewComision({ ...newComision, turno: e.target.value })}
+                      value={newComision.turno}
+                      onChange={(event) => setNewComision({ ...newComision, turno: event.target.value })}
                     >
                       <option value="">Sin especificar</option>
                       <option value="Mañana">Mañana</option>
@@ -314,123 +325,171 @@ export function AdminComisiones() {
                     </select>
                   </div>
                 </div>
-                <div className="mb-3">
+                <div className="my-4">
                   <label className="form-label">Descripción <small className="text-muted">(opcional)</small></label>
                   <input
                     type="text"
                     className="form-control"
-                    value={editingComision ? (editingComision.descripcion || '') : newComision.descripcion}
-                    onChange={(e) => editingComision
-                      ? setEditingComision({ ...editingComision, descripcion: e.target.value })
-                      : setNewComision({ ...newComision, descripcion: e.target.value })}
+                    value={newComision.descripcion}
+                    onChange={(event) => setNewComision({ ...newComision, descripcion: event.target.value })}
                   />
                 </div>
-                <div className="d-flex gap-2">
-                  <button type="submit" className="btn btn-primary flex-grow-1">
-                    <i className={`bi ${editingComision ? 'bi-check-lg' : 'bi-plus-circle'} me-2`} />
-                    {editingComision ? 'Guardar' : 'Crear Comisión'}
-                  </button>
-                  {editingComision && (
-                    <button type="button" className="btn btn-outline-secondary" onClick={() => setEditingComision(null)}>
-                      Cancelar
-                    </button>
-                  )}
-                </div>
+                <button type="submit" className="btn btn-primary w-100" disabled={saving}>
+                  {saving ? <span className="spinner-border spinner-border-sm me-2" /> : <i className="bi bi-plus-circle me-2" />}
+                  Crear comisión
+                </button>
               </form>
             </div>
           </div>
 
-          <div className="card border-0 shadow-sm">
-            <div className="card-header bg-white d-flex justify-content-between align-items-center">
-              <h5 className="mb-0">Comisiones por Año</h5>
-              <button className="btn btn-outline-secondary btn-sm" onClick={loadComisiones}>
-                <i className="bi bi-arrow-clockwise" />
-              </button>
+          <div className="admin-insight-panel">
+            <div className="admin-kpi">
+              <span>Comisiones registradas</span>
+              <strong>{comisiones.length}</strong>
             </div>
-            <div className="card-body p-0">
-              {loading ? (
-                <div className="text-center py-4"><div className="spinner-border text-primary" /></div>
-              ) : comisiones.length === 0 ? (
-                <div className="text-center text-muted py-4">No hay comisiones creadas aún.</div>
-              ) : (
-                <div className="accordion accordion-flush" id="comisionesAccordion">
-                  {Object.keys(comisionesByYear).sort((a, b) => a - b).map((year) => (
-                    <div key={year} className="accordion-item">
-                      <h2 className="accordion-header">
-                        <button
-                          className={`accordion-button ${expandedYear === year ? '' : 'collapsed'}`}
-                          type="button"
-                          onClick={() => setExpandedYear(expandedYear === year ? null : year)}
-                        >
-                          <i className="bi bi-folder me-2" />
-                          {year}° Año
-                          <span className="badge bg-secondary ms-2">{comisionesByYear[year].length}</span>
-                        </button>
-                      </h2>
-                      <div className={`accordion-collapse collapse ${expandedYear === year ? 'show' : ''}`}>
-                        <div className="list-group list-group-flush">
-                          {comisionesByYear[year].map((comision) => (
-                            <button
-                              key={comision.id}
-                              type="button"
-                              className={`list-group-item list-group-item-action ${selectedComision?.id === comision.id ? 'active' : ''}`}
-                              onClick={() => loadComisionDetail(comision.id)}
-                            >
-                              <div className="d-flex justify-content-between align-items-center">
-                                <div>
-                                  <strong>{comision.nombre}</strong>
-                                  <small className="d-block text-muted">
-                                    {comision.turno ? `Turno ${comision.turno}` : 'Sin turno'}
-                                  </small>
-                                </div>
-                                <div className="d-flex align-items-center gap-1">
-                                  <span className="badge bg-secondary">{comision.materias?.length || 0} mat.</span>
-                                  <span className="badge bg-info text-dark">{comision._count?.alumnos || 0} al.</span>
-                                </div>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="admin-kpi">
+              <span>Años con comisiones</span>
+              <strong>{years.length}</strong>
             </div>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container py-4">
+      <div className="admin-page-head mb-4">
+        <div>
+          <span className="option-badge badge-teal">Gestión institucional</span>
+          <h1 className="admin-page-title">Comisiones creadas</h1>
+          <p className="admin-page-subtitle">Materias, profesores y alumnos por grupo.</p>
+        </div>
+        <div className="d-flex gap-2 flex-wrap">
+          <Link to="/admin/dashboard" className="btn btn-outline-secondary">Panel</Link>
+          <Link to="/admin/comisiones" className="btn btn-primary">Nueva comisión</Link>
+        </div>
+      </div>
+
+      {renderMessages()}
+
+      <div className="admin-panel-grid">
+        <div className="admin-sidebar">
+          <div className="admin-sidebar-title">Comisiones por año</div>
+          {loading ? (
+            <div className="admin-empty-state"><div className="spinner-border text-primary" /></div>
+          ) : comisiones.length === 0 ? (
+            <div className="admin-empty-state">No hay comisiones creadas.</div>
+          ) : (
+            years.map((year) => (
+              <div key={year} className="admin-year">
+                <button
+                  type="button"
+                  className="admin-year-toggle"
+                  onClick={() => setExpandedYear(expandedYear === year ? null : year)}
+                >
+                  <span><i className="bi bi-folder" /> {year}° Año</span>
+                  <span className="badge bg-secondary">{comisionesByYear[year].length}</span>
+                </button>
+                {expandedYear === year && comisionesByYear[year].map((comision) => (
+                  <button
+                    key={comision.id}
+                    type="button"
+                    className={`admin-item ${selectedComision?.id === comision.id ? 'active' : ''}`}
+                    onClick={() => loadComisionDetail(comision.id)}
+                  >
+                    <span>{comision.nombre}</span>
+                    <span className="chip chip-teal">{comision.materias?.length || 0} mat.</span>
+                  </button>
+                ))}
+              </div>
+            ))
+          )}
         </div>
 
         <div className="admin-main">
           {!selectedComision ? (
-            <div className="card border-0 shadow-sm">
-              <div className="admin-card-body text-center text-muted py-5">
-                <i className="bi bi-arrow-left-circle fs-1 d-block mb-3" />
-                Seleccioná una comisión para ver su detalle y sus materias/alumnos.
-              </div>
+            <div className="admin-empty-state">
+              <i className="bi bi-diagram-3" />
+              <h4 className="mt-3">Selecciona una comisión</h4>
+              <p className="text-muted mb-0">El detalle aparecerá en este panel.</p>
             </div>
           ) : (
             <>
               <div className="card border-0 shadow-sm mb-3">
                 <div className="admin-card-head">
-                  <div className="admin-topbar">
+                  <div className="admin-topbar mb-0">
                     <div>
                       <div className="admin-name">{selectedComision.nombre}</div>
                       <div className="admin-meta">
                         {selectedComision.anio}° Año · {selectedComision.turno || 'Turno no definido'}
                       </div>
                     </div>
-                    <div className="d-flex gap-2">
+                    <div className="d-flex gap-2 flex-wrap">
                       <button className="mini-btn" type="button" onClick={() => setEditingComision({ ...selectedComision })}>
                         Editar
                       </button>
-                      <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => handleDeleteComision(selectedComision.id)}>
+                      <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => setDeleteTarget(selectedComision)}>
                         <i className="bi bi-trash me-1" />Eliminar
                       </button>
                     </div>
                   </div>
                 </div>
                 <div className="admin-card-body">
-                  <p className="text-muted mb-0">{selectedComision.descripcion || 'Sin descripción agregada.'}</p>
+                  {editingComision?.id === selectedComision.id ? (
+                    <form onSubmit={handleUpdateComision}>
+                      <div className="row g-3">
+                        <div className="col-md-5">
+                          <label className="form-label">Nombre</label>
+                          <input
+                            className="form-control"
+                            value={editingComision.nombre}
+                            onChange={(event) => setEditingComision({ ...editingComision, nombre: event.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="col-md-3">
+                          <label className="form-label">Año</label>
+                          <input
+                            type="number"
+                            className="form-control"
+                            min={1}
+                            max={7}
+                            value={editingComision.anio}
+                            onChange={(event) => setEditingComision({ ...editingComision, anio: event.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="col-md-4">
+                          <label className="form-label">Turno</label>
+                          <select
+                            className="form-select"
+                            value={editingComision.turno || ''}
+                            onChange={(event) => setEditingComision({ ...editingComision, turno: event.target.value })}
+                          >
+                            <option value="">Sin especificar</option>
+                            <option value="Mañana">Mañana</option>
+                            <option value="Tarde">Tarde</option>
+                            <option value="Noche">Noche</option>
+                          </select>
+                        </div>
+                        <div className="col-12">
+                          <label className="form-label">Descripción</label>
+                          <input
+                            className="form-control"
+                            value={editingComision.descripcion || ''}
+                            onChange={(event) => setEditingComision({ ...editingComision, descripcion: event.target.value })}
+                          />
+                        </div>
+                      </div>
+                      <div className="d-flex gap-2 mt-3">
+                        <button type="submit" className="btn btn-primary" disabled={saving}>Guardar cambios</button>
+                        <button type="button" className="btn btn-outline-secondary" onClick={() => setEditingComision(null)}>Cancelar</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <p className="text-muted mb-0">{selectedComision.descripcion || 'Sin descripción agregada.'}</p>
+                  )}
                 </div>
               </div>
 
@@ -445,32 +504,27 @@ export function AdminComisiones() {
                         <div key={cm.id} className="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
                           <div>
                             <strong>{cm.materia.nombre}</strong>
-                            <small className="d-block text-muted">Prof: {cm.profesor.name} {cm.profesor.surname}</small>
+                            <small className="d-block text-muted">
+                              Prof: {cm.profesor.name} {cm.profesor.surname} · {cm._count?.materiales || 0} materiales
+                            </small>
                           </div>
-                          <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => handleRemoveMateria(cm.id)}>
+                          <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => setRemoveMateriaTarget(cm)}>
                             <i className="bi bi-x-lg" />
                           </button>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-muted mb-0">No hay materias asignadas a esta comisión.</p>
+                    <p className="text-muted">No hay materias asignadas.</p>
                   )}
-                </div>
-              </div>
 
-              <div className="card border-0 shadow-sm mb-3">
-                <div className="admin-card-head">
-                  <div className="admin-name">Asignar materia</div>
-                </div>
-                <div className="admin-card-body">
                   <form onSubmit={handleAddMateria} className="row g-3 align-items-end">
                     <div className="col-md-5">
                       <label className="form-label small">Materia ({selectedComision.anio}° año)</label>
                       <select
                         className="form-select form-select-sm"
                         value={addMateriaData.materiaId}
-                        onChange={(e) => setAddMateriaData({ ...addMateriaData, materiaId: e.target.value })}
+                        onChange={(event) => setAddMateriaData({ ...addMateriaData, materiaId: event.target.value })}
                         required
                       >
                         <option value="">Seleccionar...</option>
@@ -484,7 +538,7 @@ export function AdminComisiones() {
                       <select
                         className="form-select form-select-sm"
                         value={addMateriaData.profesorId}
-                        onChange={(e) => setAddMateriaData({ ...addMateriaData, profesorId: e.target.value })}
+                        onChange={(event) => setAddMateriaData({ ...addMateriaData, profesorId: event.target.value })}
                         required
                       >
                         <option value="">Seleccionar...</option>
@@ -494,7 +548,7 @@ export function AdminComisiones() {
                       </select>
                     </div>
                     <div className="col-md-2">
-                      <button type="submit" className="btn btn-primary btn-sm w-100">
+                      <button type="submit" className="btn btn-primary btn-sm w-100" disabled={materiasForComision.length === 0 || profesores.length === 0}>
                         <i className="bi bi-plus" />
                       </button>
                     </div>
@@ -515,14 +569,14 @@ export function AdminComisiones() {
                             <strong>{ac.alumno.name} {ac.alumno.surname}</strong>
                             <small className="d-block text-muted">{ac.alumno.email}</small>
                           </div>
-                          <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => handleRemoveAlumno(ac.alumno.id)}>
+                          <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => setRemoveAlumnoTarget(ac)}>
                             <i className="bi bi-x-lg" />
                           </button>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-muted mb-3">No hay alumnos en esta comisión.</p>
+                    <p className="text-muted">No hay alumnos en esta comisión.</p>
                   )}
 
                   <label className="form-label small">Buscar alumno por nombre o apellido</label>
@@ -532,7 +586,7 @@ export function AdminComisiones() {
                       className="form-control form-control-sm"
                       placeholder="Escribí al menos 2 caracteres..."
                       value={alumnoQuery}
-                      onChange={(e) => handleSearchAlumno(e.target.value)}
+                      onChange={(event) => handleSearchAlumno(event.target.value)}
                     />
                     {alumnoSearching && (
                       <div className="position-absolute end-0 top-50 translate-middle-y me-2">
@@ -561,6 +615,34 @@ export function AdminComisiones() {
           )}
         </div>
       </div>
+
+      <DeleteConfirm
+        show={!!deleteTarget}
+        onHide={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteComision}
+        message="¿Estás seguro de eliminar esta comisión y sus asignaciones?"
+        materialTitle={deleteTarget?.nombre}
+        confirmText="eliminación"
+        buttonTitle="Eliminar"
+      />
+      <DeleteConfirm
+        show={!!removeMateriaTarget}
+        onHide={() => setRemoveMateriaTarget(null)}
+        onConfirm={handleRemoveMateria}
+        message="¿Quitar esta materia de la comisión?"
+        materialTitle={removeMateriaTarget?.materia?.nombre}
+        confirmText="remoción"
+        buttonTitle="Quitar"
+      />
+      <DeleteConfirm
+        show={!!removeAlumnoTarget}
+        onHide={() => setRemoveAlumnoTarget(null)}
+        onConfirm={handleRemoveAlumno}
+        message="¿Quitar este alumno de la comisión?"
+        materialTitle={removeAlumnoTarget ? `${removeAlumnoTarget.alumno.name} ${removeAlumnoTarget.alumno.surname}` : ''}
+        confirmText="remoción"
+        buttonTitle="Quitar"
+      />
     </div>
   );
 }

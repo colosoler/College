@@ -48,16 +48,7 @@ export function AdminNavbar() {
             <li className="nav-item">
               <Link 
                 className={`nav-link text-white px-3 mx-1 rounded ${isActive('/admin/materias') ? 'bg-white bg-opacity-25' : ''}`}
-                to="/admin/materias"
-              >
-                <i className="bi bi-book me-1"></i>
-                Materias
-              </Link>
-            </li>
-            <li className="nav-item">
-              <Link 
-                className={`nav-link text-white px-3 mx-1 rounded ${isActive('/admin/materias') ? 'bg-white bg-opacity-25' : ''}`}
-                to="/admin/materias"
+                to="/admin/materias/listado"
               >
                 <i className="bi bi-book me-1"></i>
                 Materias
@@ -75,7 +66,7 @@ export function AdminNavbar() {
             <li className="nav-item">
               <Link 
                 className={`nav-link text-white px-3 mx-1 rounded ${isActive('/admin/comisiones') ? 'bg-white bg-opacity-25' : ''}`}
-                to="/admin/comisiones"
+                to="/admin/comisiones/listado"
               >
                 <i className="bi bi-collection me-1"></i>
                 Comisiones

@@ -6,6 +6,47 @@
   color: #6c757d;
   margin-bottom: 12px;
 }
+.admin-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #d8dee5;
+}
+.admin-page-title {
+  font-size: clamp(1.55rem, 2vw, 2rem);
+  font-weight: 750;
+  color: #172417;
+  margin: 0.65rem 0 0.2rem;
+  letter-spacing: 0;
+}
+.admin-page-subtitle { color: #5d6a5d; margin: 0; }
+.admin-form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 620px) minmax(260px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.admin-insight-panel {
+  border: 1px solid #d8dee5;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.admin-kpi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 14px 0;
+  border-bottom: 1px solid #eef1f4;
+}
+.admin-kpi:last-child { border-bottom: 0; }
+.admin-kpi span { color: #5d6a5d; font-size: 0.9rem; }
+.admin-kpi strong { color: #172417; font-size: 1.6rem; }
 .option-wrapper {
   border: 0.5px solid #d8dee5;
   border-radius: 16px;
@@ -36,6 +77,20 @@
 .admin-sidebar-title { font-size: 11px; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 12px; }
 .admin-year { margin-bottom: 16px; }
 .admin-year-label { font-size: 11px; font-weight: 700; color: #495057; margin-bottom: 8px; display: inline-flex; align-items: center; gap: 8px; }
+.admin-year-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: #495057;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
 .admin-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; margin-top: 6px; font-size: 13px; color: #495057; cursor: pointer; background: #ffffff; border: 1px solid transparent; }
 .admin-item:hover { background: #f1f5fb; }
 .admin-item.active { background: #e6f1fb; color: #0c447c; font-weight: 600; }
@@ -66,3 +121,16 @@
 .admin-card-body { padding: 20px; }
 .admin-empty-state { text-align: center; padding: 40px 20px; border: 1px dashed #ced4da; border-radius: 16px; color: #6c757d; }
 .admin-empty-state i { font-size: 3rem; color: #dee2e6; }
+
+@media (max-width: 991.98px) {
+  .admin-page-head,
+  .admin-topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-form-layout,
+  .admin-panel-grid {
+    grid-template-columns: 1fr;
+  }
+}

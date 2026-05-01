@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { materialService } from '../../Services/api';
+import { useDebouncedValue } from '../../Hooks/useDebouncedValue';
 import '../../styles/admin-panel.css';
 
 export function AdminMateriales() {
@@ -10,18 +11,19 @@ export function AdminMateriales() {
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
+  const debouncedQuery = useDebouncedValue(query.trim(), 350);
 
   useEffect(() => {
     loadMateriales();
-  }, [query, page]);
+  }, [debouncedQuery, page]);
 
   const loadMateriales = async () => {
     setLoading(true);
     setError('');
     try {
       const params = { page, limit: 12 };
-      const res = query
-        ? await materialService.search(query, params)
+      const res = debouncedQuery
+        ? await materialService.search(debouncedQuery, params)
         : await materialService.getAll(params);
       const data = res.data || {};
       setMateriales(data?.data || data?.materials || []);
@@ -49,8 +51,8 @@ export function AdminMateriales() {
         </div>
         <div className="d-flex gap-2 flex-wrap">
           <Link to="/admin/dashboard" className="btn btn-outline-secondary">Panel</Link>
-          <Link to="/admin/materias" className="btn btn-outline-secondary">Materias</Link>
-          <Link to="/admin/comisiones" className="btn btn-outline-secondary">Comisiones</Link>
+          <Link to="/admin/materias/listado" className="btn btn-outline-secondary">Materias</Link>
+          <Link to="/admin/comisiones/listado" className="btn btn-outline-secondary">Comisiones</Link>
         </div>
       </div>
 

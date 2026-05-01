@@ -1,16 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { materiaService } from '../../Services/api';
+import { DeleteConfirm } from '../../Components/DeleteConfirm';
 import '../../styles/admin-panel.css';
 
+const initialMateria = { nombre: '', anio: 1, descripcion: '' };
+
+const readList = (response) => {
+  const data = response.data?.materias || response.data?.data || response.data || [];
+  return Array.isArray(data) ? data : [];
+};
+
 export function AdminMaterias() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isListView = location.pathname.endsWith('/listado');
   const [materias, setMaterias] = useState([]);
+  const [newMateria, setNewMateria] = useState(initialMateria);
+  const [editingMateria, setEditingMateria] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [newMateria, setNewMateria] = useState({ nombre: '', anio: 1, descripcion: '' });
-  const [editingMateria, setEditingMateria] = useState(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     loadMaterias();
@@ -20,8 +32,7 @@ export function AdminMaterias() {
     setLoading(true);
     try {
       const res = await materiaService.getAll();
-      const data = res.data?.materias || res.data?.data || res.data || [];
-      setMaterias(Array.isArray(data) ? data : []);
+      setMaterias(readList(res));
     } catch {
       setError('Error al cargar materias');
     } finally {
@@ -29,87 +40,77 @@ export function AdminMaterias() {
     }
   };
 
-  const handleCreateMateria = async (e) => {
-    e.preventDefault();
+  const materiasByYear = useMemo(() => {
+    return materias.reduce((acc, materia) => {
+      const year = materia.anio || 1;
+      if (!acc[year]) acc[year] = [];
+      acc[year].push(materia);
+      return acc;
+    }, {});
+  }, [materias]);
+
+  const years = Object.keys(materiasByYear).sort((a, b) => Number(a) - Number(b));
+
+  const handleCreateMateria = async (event) => {
+    event.preventDefault();
     setError('');
     setSuccess('');
+    setSaving(true);
     try {
       await materiaService.create({
-        nombre: newMateria.nombre,
+        nombre: newMateria.nombre.trim(),
         anio: Number(newMateria.anio),
-        descripcion: newMateria.descripcion || undefined
+        descripcion: newMateria.descripcion.trim() || undefined,
       });
+      setNewMateria(initialMateria);
+      await loadMaterias();
       setSuccess('Materia creada correctamente');
-      setNewMateria({ nombre: '', anio: 1, descripcion: '' });
-      loadMaterias();
-      navigate('/admin/materias');
+      navigate('/admin/materias/listado');
     } catch (err) {
       setError(err.response?.data?.message || 'Error al crear materia');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleUpdateMateria = async (e) => {
-    e.preventDefault();
+  const handleUpdateMateria = async (event) => {
+    event.preventDefault();
     if (!editingMateria) return;
     setError('');
     setSuccess('');
+    setSaving(true);
     try {
       await materiaService.update(editingMateria.id, {
-        nombre: editingMateria.nombre,
+        nombre: editingMateria.nombre.trim(),
         anio: Number(editingMateria.anio),
-        descripcion: editingMateria.descripcion || undefined
+        descripcion: editingMateria.descripcion?.trim() || undefined,
       });
-      setSuccess('Materia actualizada correctamente');
       setEditingMateria(null);
-      loadMaterias();
-      navigate('/admin/materias');
+      await loadMaterias();
+      setSuccess('Materia actualizada correctamente');
     } catch (err) {
       setError(err.response?.data?.message || 'Error al actualizar materia');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteMateria = async (id) => {
-    if (!confirm('¿Eliminar esta materia?')) return;
+  const handleDeleteMateria = async () => {
+    if (!deleteTarget) return;
     setError('');
     setSuccess('');
     try {
-      await materiaService.delete(id);
+      await materiaService.delete(deleteTarget.id);
+      setDeleteTarget(null);
+      await loadMaterias();
       setSuccess('Materia eliminada correctamente');
-      loadMaterias();
     } catch (err) {
       setError(err.response?.data?.message || 'Error al eliminar materia');
     }
   };
 
-  const materiasByYear = materias.reduce((acc, materia) => {
-    const year = materia.anio || 1;
-    if (!acc[year]) acc[year] = [];
-    acc[year].push(materia);
-    return acc;
-  }, {});
-
-  return (
-    <div className="container py-4">
-      <div className="option-wrapper mb-4">
-        <div className="option-header">
-          <div>
-            <span className="option-badge badge-blue">Administración</span>
-            <div className="option-title">Materias</div>
-          </div>
-          <div className="option-desc">Crea, edita y organiza todas las materias desde un solo panel.</div>
-        </div>
-      </div>
-
-      <div className="d-flex align-items-center justify-content-between mb-4">
-        <div>
-          <small className="text-muted">Selecciona una materia para editarla o completa el formulario para crear una nueva.</small>
-        </div>
-        <div className="d-flex gap-2">
-          <Link to="/admin/dashboard" className="btn btn-outline-secondary">Panel</Link>
-          <Link to="/admin/comisiones" className="btn btn-outline-secondary">Comisiones</Link>
-        </div>
-      </div>
-
+  const renderMessages = () => (
+    <>
       {error && (
         <div className="alert alert-danger alert-dismissible fade show">
           {error}
@@ -122,77 +123,44 @@ export function AdminMaterias() {
           <button type="button" className="btn-close" onClick={() => setSuccess('')} />
         </div>
       )}
+    </>
+  );
 
-      <div className="admin-panel-grid">
-        <div className="admin-sidebar">
-          <div className="admin-sidebar-title">Materias por año</div>
-          {loading ? (
-            <div className="admin-empty-state">
-              <div className="spinner-border text-primary" role="status" />
-            </div>
-          ) : materias.length === 0 ? (
-            <div className="admin-empty-state">No hay materias creadas aún.</div>
-          ) : (
-            Object.keys(materiasByYear)
-              .sort((a, b) => a - b)
-              .map((year) => (
-                <div key={year} className="admin-year">
-                  <div className="admin-year-label">
-                    <i className="bi bi-mortarboard" /> {year}° Año
-                    <span className="badge bg-secondary ms-2">{materiasByYear[year].length}</span>
-                  </div>
-                  {materiasByYear[year].map((materia) => (
-                    <button
-                      key={materia.id}
-                      type="button"
-                      className={`admin-item ${editingMateria?.id === materia.id ? 'active' : ''}`}
-                      onClick={() => setEditingMateria({ ...materia })}
-                    >
-                      <span>{materia.nombre}</span>
-                      <div className="admin-dots">
-                        <span className="dot dot-blue">{materia.anio}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              ))
-          )}
+  if (!isListView) {
+    return (
+      <div className="container py-4">
+        <div className="admin-page-head mb-4">
+          <div>
+            <span className="option-badge badge-blue">Administración académica</span>
+            <h1 className="admin-page-title">Nueva materia</h1>
+            <p className="admin-page-subtitle">Registro curricular por año escolar.</p>
+          </div>
+          <div className="d-flex gap-2 flex-wrap">
+            <Link to="/admin/dashboard" className="btn btn-outline-secondary">Panel</Link>
+            <Link to="/admin/materias/listado" className="btn btn-primary">Ver materias</Link>
+          </div>
         </div>
 
-        <div className="admin-main">
+        {renderMessages()}
+
+        <div className="admin-form-layout">
           <div className="card border-0 shadow-sm">
             <div className="admin-card-head">
-              <div className="admin-topbar">
-                <div>
-                  <div className="admin-name">{editingMateria ? 'Editar materia' : 'Nueva materia'}</div>
-                  <div className="admin-meta">
-                    {editingMateria
-                      ? 'Modifica los datos de la materia seleccionada y guarda los cambios.'
-                      : 'Crea una nueva materia para que esté disponible en comisiones y contenidos.'}
-                  </div>
-                </div>
-                {editingMateria && (
-                  <button type="button" className="mini-btn" onClick={() => setEditingMateria(null)}>
-                    Nueva materia
-                  </button>
-                )}
-              </div>
+              <div className="admin-name">Datos de la materia</div>
+              <div className="admin-meta">La materia quedará disponible para asignarla a comisiones del mismo año.</div>
             </div>
             <div className="admin-card-body">
-              <form onSubmit={editingMateria ? handleUpdateMateria : handleCreateMateria}>
+              <form onSubmit={handleCreateMateria}>
                 <div className="mb-3">
                   <label className="form-label">Nombre</label>
                   <input
                     type="text"
                     className="form-control"
-                    value={editingMateria ? editingMateria.nombre : newMateria.nombre}
-                    onChange={(e) => editingMateria
-                      ? setEditingMateria({ ...editingMateria, nombre: e.target.value })
-                      : setNewMateria({ ...newMateria, nombre: e.target.value })}
+                    value={newMateria.nombre}
+                    onChange={(event) => setNewMateria({ ...newMateria, nombre: event.target.value })}
                     required
                   />
                 </div>
-
                 <div className="mb-3">
                   <label className="form-label">Año</label>
                   <input
@@ -200,44 +168,168 @@ export function AdminMaterias() {
                     className="form-control"
                     min={1}
                     max={7}
-                    value={editingMateria ? editingMateria.anio : newMateria.anio}
-                    onChange={(e) => editingMateria
-                      ? setEditingMateria({ ...editingMateria, anio: e.target.value })
-                      : setNewMateria({ ...newMateria, anio: e.target.value })}
+                    value={newMateria.anio}
+                    onChange={(event) => setNewMateria({ ...newMateria, anio: event.target.value })}
                     required
                   />
                 </div>
-
-                <div className="mb-3">
-                  <label className="form-label">
-                    Descripción <small className="text-muted">(opcional)</small>
-                  </label>
+                <div className="mb-4">
+                  <label className="form-label">Descripción <small className="text-muted">(opcional)</small></label>
                   <input
                     type="text"
                     className="form-control"
-                    value={editingMateria ? (editingMateria.descripcion || '') : newMateria.descripcion}
-                    onChange={(e) => editingMateria
-                      ? setEditingMateria({ ...editingMateria, descripcion: e.target.value })
-                      : setNewMateria({ ...newMateria, descripcion: e.target.value })}
+                    value={newMateria.descripcion}
+                    onChange={(event) => setNewMateria({ ...newMateria, descripcion: event.target.value })}
                   />
                 </div>
-
-                <div className="d-flex gap-2">
-                  <button type="submit" className="btn btn-primary flex-grow-1">
-                    <i className={`bi ${editingMateria ? 'bi-check-lg' : 'bi-plus-circle'} me-2`} />
-                    {editingMateria ? 'Guardar cambios' : 'Crear materia'}
-                  </button>
-                  {editingMateria && (
-                    <button type="button" className="btn btn-outline-secondary" onClick={() => setEditingMateria(null)}>
-                      Cancelar
-                    </button>
-                  )}
-                </div>
+                <button type="submit" className="btn btn-primary w-100" disabled={saving}>
+                  {saving ? <span className="spinner-border spinner-border-sm me-2" /> : <i className="bi bi-plus-circle me-2" />}
+                  Crear materia
+                </button>
               </form>
+            </div>
+          </div>
+
+          <div className="admin-insight-panel">
+            <div className="admin-kpi">
+              <span>Materias registradas</span>
+              <strong>{materias.length}</strong>
+            </div>
+            <div className="admin-kpi">
+              <span>Años con materias</span>
+              <strong>{years.length}</strong>
             </div>
           </div>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="container py-4">
+      <div className="admin-page-head mb-4">
+        <div>
+          <span className="option-badge badge-blue">Plan academico</span>
+          <h1 className="admin-page-title">Materias creadas</h1>
+          <p className="admin-page-subtitle">Organización por año escolar.</p>
+        </div>
+        <div className="d-flex gap-2 flex-wrap">
+          <Link to="/admin/dashboard" className="btn btn-outline-secondary">Panel</Link>
+          <Link to="/admin/materias" className="btn btn-primary">Nueva materia</Link>
+        </div>
+      </div>
+
+      {renderMessages()}
+
+      <div className="admin-panel-grid">
+        <div className="admin-sidebar">
+          <div className="admin-sidebar-title">Materias por año</div>
+          {loading ? (
+            <div className="admin-empty-state"><div className="spinner-border text-primary" /></div>
+          ) : materias.length === 0 ? (
+            <div className="admin-empty-state">No hay materias creadas.</div>
+          ) : (
+            years.map((year) => (
+              <div key={year} className="admin-year">
+                <div className="admin-year-label">
+                  <i className="bi bi-mortarboard" /> {year}° Año
+                  <span className="badge bg-secondary ms-2">{materiasByYear[year].length}</span>
+                </div>
+                {materiasByYear[year].map((materia) => (
+                  <button
+                    key={materia.id}
+                    type="button"
+                    className={`admin-item ${editingMateria?.id === materia.id ? 'active' : ''}`}
+                    onClick={() => setEditingMateria({ ...materia })}
+                  >
+                    <span>{materia.nombre}</span>
+                    <span className="chip chip-gray">{materia.anio}°</span>
+                  </button>
+                ))}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="admin-main">
+          {editingMateria ? (
+            <div className="card border-0 shadow-sm">
+              <div className="admin-card-head">
+                <div className="admin-topbar mb-0">
+                  <div>
+                    <div className="admin-name">Editar materia</div>
+                    <div className="admin-meta">{editingMateria.nombre}</div>
+                  </div>
+                  <button type="button" className="mini-btn" onClick={() => setEditingMateria(null)}>
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+              <div className="admin-card-body">
+                <form onSubmit={handleUpdateMateria}>
+                  <div className="row g-3">
+                    <div className="col-md-6">
+                      <label className="form-label">Nombre</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={editingMateria.nombre}
+                        onChange={(event) => setEditingMateria({ ...editingMateria, nombre: event.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="col-md-3">
+                      <label className="form-label">Año</label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        min={1}
+                        max={7}
+                        value={editingMateria.anio}
+                        onChange={(event) => setEditingMateria({ ...editingMateria, anio: event.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="col-md-12">
+                      <label className="form-label">Descripción</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={editingMateria.descripcion || ''}
+                        onChange={(event) => setEditingMateria({ ...editingMateria, descripcion: event.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div className="d-flex gap-2 mt-4">
+                    <button type="submit" className="btn btn-primary" disabled={saving}>
+                      Guardar cambios
+                    </button>
+                    <button type="button" className="btn btn-outline-danger" onClick={() => setDeleteTarget(editingMateria)}>
+                      Eliminar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          ) : (
+            <div className="admin-empty-state">
+              <i className="bi bi-journal-bookmark" />
+              <h4 className="mt-3">Selecciona una materia</h4>
+              <p className="text-muted mb-0">El detalle aparecerá en este panel.</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <DeleteConfirm
+        show={!!deleteTarget}
+        onHide={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteMateria}
+        message="¿Estás seguro de eliminar esta materia?"
+        materialTitle={deleteTarget?.nombre}
+        confirmText="eliminación"
+        buttonTitle="Eliminar"
+      />
     </div>
   );
 }
