@@ -1,6 +1,5 @@
 import { Modal, Button, Form } from "react-bootstrap";
 import { SearchOptions } from "./SearchOptions";
-import { useState } from "react";
 import { CarreraExpandedSelector } from "./FormFields/CarreraExpandedSelector";
 import { TipoExpandedSelector } from "./FormFields/TipoExpandedSelector";
 import { ComisionField } from "./FormFields/ComisionField";
@@ -8,9 +7,9 @@ import { ComisionField } from "./FormFields/ComisionField";
 export const FiltersModal = ({ show, onHide, useForm, fetchedData }) => {
   const [formData, setFormData, handleChange, handleSubmit] = useForm;
   
-  const { data: materias = [], loading: m_loading, error: m_error } = fetchedData?.fetchedMaterias || {};
-  const { data: carreras = [], loading: c_loading, error: c_error } = fetchedData?.fetchedCarreras || {};
-  const { data: carreraMateria, loading: cm_loading, error: cm_error } = fetchedData?.fetchedCarreraMateria || {};
+  const { data: materias = [], error: m_error } = fetchedData?.fetchedMaterias || {};
+  const { data: carreras = [], error: c_error } = fetchedData?.fetchedCarreras || {};
+  const { data: carreraMateria, error: cm_error } = fetchedData?.fetchedCarreraMateria || {};
 
   const getMateriaValue = () => {
     if (!materias || !materias.materias) return "";

@@ -1,6 +1,18 @@
 import { Modal, Button } from 'react-bootstrap';
 
-export const DeleteConfirm = ({ show, onHide, onConfirm, message, materialTitle, confirmText="acción", buttonTitle="Confirmar", danger=true }) => {
+export const DeleteConfirm = ({
+  show,
+  onHide,
+  onConfirm,
+  message,
+  materialTitle,
+  confirmText = 'acción',
+  buttonTitle = 'Confirmar',
+  danger = true,
+  confirmVariant,
+}) => {
+  const actionVariant = confirmVariant || (danger ? 'danger' : 'primary');
+
   return (
     <Modal show={show} onHide={onHide} centered>
       <Modal.Header closeButton>
@@ -23,7 +35,7 @@ export const DeleteConfirm = ({ show, onHide, onConfirm, message, materialTitle,
         <Button variant="secondary" onClick={onHide}>
           Cancelar
         </Button>
-        <Button variant="danger" onClick={onConfirm}>
+        <Button variant={actionVariant} onClick={onConfirm}>
           {buttonTitle}
         </Button>
       </Modal.Footer>

@@ -4,7 +4,13 @@ import "./styles/Alert.css";
 
 export const Alert = ({ show, message, onClose, variant = "success"}) => {
   const [showToast, setShowToast] = useState(show)
-  const color = "#4862caff";
+  const colors = {
+    success: "#2D5A27",
+    danger: "#b42318",
+    warning: "#8B6914",
+    info: "#185fa5",
+  };
+  const color = colors[variant] || colors.success;
 
   useEffect(() => {
     setShowToast(show)

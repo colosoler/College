@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import './styles/GoogleAuthButton.css';
 

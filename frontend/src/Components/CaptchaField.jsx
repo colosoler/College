@@ -1,11 +1,7 @@
-import { useState } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
 
 export const CaptchaField = ({ onVerify, error, clearError }) => {
-  const [token, setToken] = useState(null);
-
   const handleChange = (value) => {
-    setToken(value);
     onVerify(value);
     if (clearError) clearError();
   };
@@ -16,7 +12,6 @@ export const CaptchaField = ({ onVerify, error, clearError }) => {
         sitekey={import.meta.env.VITE_RECAPTCHA_SITE}
         onChange={handleChange}
         onExpired={() => {
-          setToken(null);
           onVerify(null);
         }}
       />

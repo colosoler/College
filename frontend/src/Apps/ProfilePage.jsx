@@ -1,5 +1,4 @@
-import { getUser, getToken } from "../Helpers/auth";
-import { useEffect, useState } from "react";
+import { getUser } from "../Helpers/auth";
 import { Link } from "react-router-dom";
 import { Settings, Star } from "lucide-react";
 import { Loading } from "../Components/Loading";
@@ -9,7 +8,7 @@ import './styles/ProfilePage.css';
 
 export const ProfilePage = () => {
   const user = getUser();
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
   const { data: userData, loading } = useFetch(
     user?.id ? `${API_URL}/users/${user.id}` : null,

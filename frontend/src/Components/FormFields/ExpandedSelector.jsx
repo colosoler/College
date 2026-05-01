@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Button } from "react-bootstrap";
 
 export const ExpandedSelector = ({ options = [], name, value, label, onChange}) => {

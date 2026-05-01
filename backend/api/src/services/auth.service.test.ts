@@ -32,7 +32,8 @@ describe('AuthService - login', () => {
     email: 'test@example.com',
     password: 'Password123',
     role: 'USER',
-    name: 'Test User',
+    name: 'Test',
+    surname: 'User',
   };
   
   const loginRequestData = {
@@ -80,7 +81,13 @@ describe('AuthService - login', () => {
     );
 
     expect(jwt.sign).toHaveBeenCalledWith(
-      { id: mockUserDb.id, email: mockUserDb.email, role: mockUserDb.role }, // Payload
+      {
+        id: mockUserDb.id,
+        email: mockUserDb.email,
+        name: mockUserDb.name,
+        surname: mockUserDb.surname,
+        role: mockUserDb.role,
+      }, // Payload
       mockJwtSecret, // Secret
       { expiresIn: mockJwtExpiresIn } // Options
     );

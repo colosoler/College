@@ -34,7 +34,7 @@ export const Searchbar = ({
     ? `carreras/?materia=${formData.materiaId}`
     : 'carreras/';
 
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
   const fetchedMaterias = useFetch(`${API_URL}/materias/`);
   const fetchedCarreras = useFetch(`${API_URL}/${carrerasURL}`);
   const CarreraMateriaURL = formData.materiaId && formData.carreraId
@@ -71,8 +71,7 @@ export const Searchbar = ({
     if (localMode && onLocalClear) {
       onLocalClear();
     } else {
-      const { query, ...rest } = formData;
-      setFormData({ query: "", ...rest });
+      setFormData({ ...formData, query: "" });
     }
   }
 

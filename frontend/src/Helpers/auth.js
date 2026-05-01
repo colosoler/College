@@ -5,7 +5,7 @@ function normalizeToken(rawToken) {
   if (token.toLowerCase().startsWith("bearer ")) {
     token = token.slice(7).trim();
   }
-  token = token.replace(/^['\"]|['\"]$/g, "");
+  token = token.replace(/^['"]|['"]$/g, "");
 
   if (!token || token === "null" || token === "undefined") return null;
   return token;
