@@ -1,32 +1,6 @@
 import './App.css'
+import { Suspense, lazy } from 'react'
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
-
-// Auth pages
-import { LoginPage } from './Apps/LoginPage'
-
-// Profesor pages
-import { ProfesorDashboard } from './Apps/Profesor/ProfesorDashboard'
-import { GestionComisiones } from './Apps/Profesor/GestionComisiones'
-import { MaterialForm } from './Apps/Profesor/MaterialForm'
-import { ProfesorMateriales } from './Apps/Profesor/ProfesorMateriales'
-import { ComisionDetail } from './Apps/Profesor/ComisionDetail'
-import { ProfesorMateriaDetail } from './Apps/Profesor/ProfesorMateriaDetail'
-
-// Alumno pages
-import { AlumnoDashboard } from './Apps/Alumno/AlumnoDashboard'
-import { AlumnoMateriales } from './Apps/Alumno/AlumnoMateriales'
-import { AlumnoComisionDetail } from './Apps/Alumno/AlumnoComisionDetail'
-import { AlumnoMateriaDetail } from './Apps/Alumno/AlumnoMateriaDetail'
-
-// Admin pages
-import { AdminDashboard } from './Apps/Admin/AdminDashboard'
-import { AdminMaterias } from './Apps/Admin/AdminMaterias'
-import { AdminComisiones } from './Apps/Admin/AdminComisiones'
-import { AdminMateriales } from './Apps/Admin/AdminMateriales'
-
-// Common pages
-import { ProfilePage } from './Apps/ProfilePage'
-import { SettingsPage } from './Apps/SettingsPage'
 
 // Components
 import { Navbar } from './Components/Navbar'
@@ -40,6 +14,40 @@ import { PrivateRoute } from './Components/PrivateRoute'
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import './styles/custom-theme.css';
+
+const lazyPage = (loader, exportName) =>
+  lazy(() => loader().then((module) => ({ default: module.default || module[exportName] })));
+
+const LoginPage = lazyPage(() => import('./Apps/LoginPage'), 'LoginPage');
+const ProfesorDashboard = lazyPage(() => import('./Apps/Profesor/ProfesorDashboard'), 'ProfesorDashboard');
+const GestionComisiones = lazyPage(() => import('./Apps/Profesor/GestionComisiones'), 'GestionComisiones');
+const MaterialForm = lazyPage(() => import('./Apps/Profesor/MaterialForm'), 'MaterialForm');
+const ActividadForm = lazyPage(() => import('./Apps/Profesor/ActividadForm'), 'ActividadForm');
+const ProfesorActividadDetail = lazyPage(() => import('./Apps/Profesor/ProfesorActividadDetail'), 'ProfesorActividadDetail');
+const ProfesorMateriales = lazyPage(() => import('./Apps/Profesor/ProfesorMateriales'), 'ProfesorMateriales');
+const ComisionDetail = lazyPage(() => import('./Apps/Profesor/ComisionDetail'), 'ComisionDetail');
+const ProfesorMateriaDetail = lazyPage(() => import('./Apps/Profesor/ProfesorMateriaDetail'), 'ProfesorMateriaDetail');
+const AlumnoDashboard = lazyPage(() => import('./Apps/Alumno/AlumnoDashboard'), 'AlumnoDashboard');
+const AlumnoMateriales = lazyPage(() => import('./Apps/Alumno/AlumnoMateriales'), 'AlumnoMateriales');
+const AlumnoComisionDetail = lazyPage(() => import('./Apps/Alumno/AlumnoComisionDetail'), 'AlumnoComisionDetail');
+const AlumnoMateriaDetail = lazyPage(() => import('./Apps/Alumno/AlumnoMateriaDetail'), 'AlumnoMateriaDetail');
+const AlumnoActividadDetail = lazyPage(() => import('./Apps/Alumno/AlumnoActividadDetail'), 'AlumnoActividadDetail');
+const AdminDashboard = lazyPage(() => import('./Apps/Admin/AdminDashboard'), 'AdminDashboard');
+const AdminMaterias = lazyPage(() => import('./Apps/Admin/AdminMaterias'), 'AdminMaterias');
+const AdminComisiones = lazyPage(() => import('./Apps/Admin/AdminComisiones'), 'AdminComisiones');
+const AdminMateriales = lazyPage(() => import('./Apps/Admin/AdminMateriales'), 'AdminMateriales');
+const ProfilePage = lazyPage(() => import('./Apps/ProfilePage'), 'ProfilePage');
+const SettingsPage = lazyPage(() => import('./Apps/SettingsPage'), 'SettingsPage');
+
+function PageFallback() {
+  return (
+    <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '55vh' }}>
+      <div className="spinner-border text-success">
+        <span className="visually-hidden">Cargando...</span>
+      </div>
+    </div>
+  );
+}
 
 // Role-based redirect component
 function RoleBasedRedirect() {
@@ -93,6 +101,7 @@ function App() {
         <div className="d-flex flex-column" style={{ minHeight: '100vh' }}>
           <DynamicNavbar />
           <main className='flex-grow-1'>
+            <Suspense fallback={<PageFallback />}>
             <Routes>
               {/* Rutas públicas */}
               <Route path="/login" element={<LoginPage/>} />
@@ -111,12 +120,22 @@ function App() {
                   <AdminMaterias/>
                 </PrivateRoute>
               } />
+              <Route path="/admin/materias/listado" element={
+                <PrivateRoute requiredRole="ADMIN">
+                  <AdminMaterias/>
+                </PrivateRoute>
+              } />
               <Route path="/admin/materiales" element={
                 <PrivateRoute requiredRole="ADMIN">
                   <AdminMateriales/>
                 </PrivateRoute>
               } />
               <Route path="/admin/comisiones" element={
+                <PrivateRoute requiredRole="ADMIN">
+                  <AdminComisiones/>
+                </PrivateRoute>
+              } />
+              <Route path="/admin/comisiones/listado" element={
                 <PrivateRoute requiredRole="ADMIN">
                   <AdminComisiones/>
                 </PrivateRoute>
@@ -158,6 +177,16 @@ function App() {
                   <ProfesorMateriaDetail/>
                 </PrivateRoute>
               } />
+              <Route path="/profesor/comision/:id/materia/:materiaId/actividades/nueva" element={
+                <PrivateRoute requiredRole="PROFESOR">
+                  <ActividadForm/>
+                </PrivateRoute>
+              } />
+              <Route path="/profesor/actividades/:id" element={
+                <PrivateRoute requiredRole="PROFESOR">
+                  <ProfesorActividadDetail/>
+                </PrivateRoute>
+              } />
 
               {/* ========== RUTAS ALUMNO ========== */}
               <Route path="/alumno/dashboard" element={
@@ -178,6 +207,11 @@ function App() {
               <Route path="/alumno/comision/:id" element={
                 <PrivateRoute requiredRole="ALUMNO">
                   <AlumnoComisionDetail/>
+                </PrivateRoute>
+              } />
+              <Route path="/alumno/actividades/:id" element={
+                <PrivateRoute requiredRole="ALUMNO">
+                  <AlumnoActividadDetail/>
                 </PrivateRoute>
               } />
 
@@ -206,7 +240,8 @@ function App() {
                   <p className="text-muted">La página que buscas no existe.</p>
                 </div>
               } />
-            </Routes>   
+            </Routes>
+            </Suspense>
           </main>
           {!hideFooter && <Footer />}
         </div>

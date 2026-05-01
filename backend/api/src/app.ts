@@ -2,6 +2,7 @@ import express from 'express';
 import { userRoutes } from './routes/user.routes';
 import { authRoutes} from './routes/auth.routes'
 import { materialRoutes } from './routes/material.routes';
+import { actividadRoutes } from './routes/actividad.routes';
 import { materiaRoutes } from './routes/materia.route'
 import { handleError } from './middlewares/error.middleware';
 import { logRequest } from './middlewares/logger.middleware';
@@ -28,6 +29,7 @@ app.use(cors(corsOptions));
 app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
 app.use('/materials', materialRoutes);
+app.use('/actividades', actividadRoutes);
 app.use('/materias', materiaRoutes);
 app.use('/comisiones', comisionRoutes);
 

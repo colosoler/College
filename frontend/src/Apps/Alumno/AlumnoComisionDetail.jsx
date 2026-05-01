@@ -53,7 +53,7 @@ export const AlumnoComisionDetail = () => {
         await navigator.clipboard.writeText(url);
         showAlert('Enlace copiado al portapapeles');
       }
-    } catch (e) { /* cancelled */ }
+    } catch { /* cancelled */ }
   };
 
   if (loading) {
@@ -139,15 +139,24 @@ export const AlumnoComisionDetail = () => {
         <div className="row g-3 mb-4">
           {(comision.materias || []).map(cm => (
             <div key={cm.id} className="col-md-6 col-lg-4">
-              <div className="card-edu p-3">
+              <div
+                className="card-edu p-3 h-100"
+                style={{ cursor: 'pointer' }}
+                onClick={() => navigate(`/alumno/materia/${cm.materia?.id}`)}
+              >
                 <h6 className="fw-semibold mb-1">{cm.materia?.nombre}</h6>
                 <p className="small text-muted mb-1">
                   <i className="bi bi-person me-1"></i>
                   {cm.profesor ? `${cm.profesor.name} ${cm.profesor.surname}` : 'Sin profesor'}
                 </p>
-                <span className="badge bg-light text-dark">
-                  {(cm.materiales || []).length} materiales
-                </span>
+                <div className="d-flex gap-2 flex-wrap">
+                  <span className="badge bg-light text-dark">
+                    {cm._count?.materiales || (cm.materiales || []).length} materiales
+                  </span>
+                  <span className="badge bg-primary">
+                    {cm._count?.actividades || 0} actividades
+                  </span>
+                </div>
               </div>
             </div>
           ))}

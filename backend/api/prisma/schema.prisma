@@ -23,6 +23,7 @@ model User {
   materiasProfesor ComisionMateria[] @relation("ProfesorMaterias")
   // Comisiones a las que el alumno está inscrito
   inscripciones    AlumnoComision[]
+  entregasActividad ActividadEntrega[]
 
   @@map("users")
 }
@@ -37,6 +38,7 @@ model Materia {
 
   comisionMaterias ComisionMateria[]
 
+  @@index([anio, nombre])
   @@map("materias")
 }
 
@@ -54,6 +56,7 @@ model Comision {
   materias    ComisionMateria[]
   alumnos     AlumnoComision[]
 
+  @@index([anio, nombre])
   @@map("comisiones")
 }
 
@@ -69,8 +72,11 @@ model ComisionMateria {
   profesor    User      @relation("ProfesorMaterias", fields: [profesorId], references: [id])
 
   materiales  Material[]
+  actividades Actividad[]
 
   @@unique([comisionId, materiaId])
+  @@index([profesorId])
+  @@index([materiaId])
   @@map("comision_materia")
 }
 
@@ -86,6 +92,7 @@ model AlumnoComision {
   comision    Comision  @relation(fields: [comisionId], references: [id], onDelete: Cascade)
 
   @@unique([alumnoId, comisionId])
+  @@index([comisionId])
   @@map("alumno_comision")
 }
 
@@ -107,7 +114,77 @@ model Material {
   numeroParcial    Int?
   añoCursada       Int?
 
+  @@index([comisionMateriaId])
+  @@index([tipo])
+  @@index([createdAt])
   @@map("materials")
+}
+
+model Actividad {
+  id                Int                 @id @default(autoincrement())
+  titulo            String              @db.VarChar(180)
+  descripcion       String?
+  fechaLimite       DateTime
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  comisionMateriaId Int
+
+  comisionMateria   ComisionMateria     @relation(fields: [comisionMateriaId], references: [id], onDelete: Cascade)
+  preguntas         ActividadPregunta[]
+  entregas          ActividadEntrega[]
+
+  @@index([comisionMateriaId])
+  @@index([fechaLimite])
+  @@map("actividades")
+}
+
+model ActividadPregunta {
+  id                Int                  @id @default(autoincrement())
+  actividadId       Int
+  enunciado         String
+  tipo              PreguntaTipo
+  respuestaCorrecta String
+  opciones          Json?
+  orden             Int                  @default(0)
+
+  actividad         Actividad            @relation(fields: [actividadId], references: [id], onDelete: Cascade)
+  respuestas        ActividadRespuesta[]
+
+  @@index([actividadId])
+  @@map("actividad_preguntas")
+}
+
+model ActividadEntrega {
+  id          Int                  @id @default(autoincrement())
+  actividadId Int
+  alumnoId    Int
+  nota        Int
+  submittedAt DateTime             @default(now())
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  actividad   Actividad            @relation(fields: [actividadId], references: [id], onDelete: Cascade)
+  alumno      User                 @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  respuestas  ActividadRespuesta[]
+
+  @@unique([actividadId, alumnoId])
+  @@index([alumnoId])
+  @@map("actividad_entregas")
+}
+
+model ActividadRespuesta {
+  id         Int               @id @default(autoincrement())
+  entregaId Int
+  preguntaId Int
+  respuesta String
+  correcta  Boolean
+
+  entrega   ActividadEntrega   @relation(fields: [entregaId], references: [id], onDelete: Cascade)
+  pregunta  ActividadPregunta  @relation(fields: [preguntaId], references: [id], onDelete: Cascade)
+
+  @@unique([entregaId, preguntaId])
+  @@index([preguntaId])
+  @@map("actividad_respuestas")
 }
 
 enum TipoMaterial {
@@ -123,6 +200,11 @@ enum TipoMaterial {
   VIDEO
   PRESENTACION
   OTRO
+}
+
+enum PreguntaTipo {
+  ABIERTA
+  MULTIPLE_CHOICE
 }
 
 enum Role {

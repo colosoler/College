@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { materialService } from '../../Services/api';
+import { actividadService, materialService } from '../../Services/api';
 import '../../styles/custom-theme.css';
 
 const TIPOS_MATERIAL = [
@@ -31,12 +31,25 @@ function getTipoBadgeClass(tipo) {
   return map[tipo] || 'badge-tipo-otro';
 }
 
+const formatDate = (date) => new Date(date).toLocaleString('es-AR', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+function getActividadBadge(estado) {
+  if (estado === 'entregada') return { className: 'bg-primary', label: 'Entregada' };
+  if (estado === 'vencida') return { className: 'bg-secondary', label: 'Vencida' };
+  return { className: 'bg-warning text-dark', label: 'Pendiente' };
+}
+
 export const AlumnoMateriaDetail = () => {
   const { id: materiaId } = useParams();
   const navigate = useNavigate();
   const [materiales, setMateriales] = useState([]);
+  const [actividades, setActividades] = useState([]);
   const [materiaNombre, setMateriaNombre] = useState('');
   const [loading, setLoading] = useState(true);
+  const [actividadesLoading, setActividadesLoading] = useState(false);
   const [filters, setFilters] = useState({ tipo: '', query: '' });
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
@@ -45,6 +58,28 @@ export const AlumnoMateriaDetail = () => {
   useEffect(() => {
     loadMateriales();
   }, [materiaId, filters, page]);
+
+  useEffect(() => {
+    const loadActividades = async () => {
+      try {
+        setActividadesLoading(true);
+        const res = await actividadService.getForAlumno({ materiaId, limit: 100 });
+        const data = res.data;
+        const items = data?.data || [];
+        setActividades(items);
+
+        if (items.length > 0 && items[0].materiaNombre) {
+          setMateriaNombre((prev) => prev || items[0].materiaNombre);
+        }
+      } catch (error) {
+        console.error('Error cargando actividades:', error);
+      } finally {
+        setActividadesLoading(false);
+      }
+    };
+
+    loadActividades();
+  }, [materiaId]);
 
   const loadMateriales = async () => {
     try {
@@ -88,7 +123,7 @@ export const AlumnoMateriaDetail = () => {
         await navigator.clipboard.writeText(url);
         showAlert('Enlace copiado al portapapeles');
       }
-    } catch (e) { /* user cancelled */ }
+    } catch { /* user cancelled */ }
   };
 
   if (loading && materiales.length === 0) {
@@ -110,7 +145,7 @@ export const AlumnoMateriaDetail = () => {
           <h1 className="h3 fw-bold text-primary-edu mb-0">
             <i className="bi bi-book me-2"></i>{materiaNombre || 'Materia'}
           </h1>
-          <p className="text-muted mb-0">Materiales de la materia</p>
+          <p className="text-muted mb-0">Materiales y actividades de la materia</p>
         </div>
       </div>
 
@@ -157,6 +192,69 @@ export const AlumnoMateriaDetail = () => {
           </div>
         </div>
       </div>
+
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h5 className="fw-semibold mb-0">
+          <i className="bi bi-clipboard-check me-2"></i>Actividades
+        </h5>
+        <span className="text-muted small">{actividades.length} actividades</span>
+      </div>
+
+      {actividadesLoading ? (
+        <div className="text-center py-4">
+          <div className="spinner-border text-success"><span className="visually-hidden">Cargando...</span></div>
+        </div>
+      ) : actividades.length === 0 ? (
+        <div className="card-edu p-4 text-center mb-4">
+          <i className="bi bi-clipboard" style={{ fontSize: '3rem', color: 'var(--border-color)' }}></i>
+          <h5 className="mt-3">Sin actividades</h5>
+          <p className="text-muted mb-0">No hay actividades publicadas para esta materia.</p>
+        </div>
+      ) : (
+        <div className="row g-3 mb-4">
+          {actividades.map((actividad) => {
+            const badge = getActividadBadge(actividad.estado);
+            return (
+              <div key={actividad.id} className="col-md-6 col-lg-4">
+                <div className="card-edu h-100">
+                  <div className="card-body">
+                    <div className="d-flex justify-content-between align-items-start mb-2">
+                      <span className={`badge ${badge.className}`}>{badge.label}</span>
+                      <small className="text-muted">{actividad.totalPreguntas} preguntas</small>
+                    </div>
+                    <h6 className="material-title">{actividad.titulo}</h6>
+                    {actividad.descripcion && (
+                      <p className="text-muted small mb-2" style={{
+                        overflow: 'hidden', textOverflow: 'ellipsis',
+                        display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical'
+                      }}>
+                        {actividad.descripcion}
+                      </p>
+                    )}
+                    <p className="small text-muted mb-1">
+                      <i className="bi bi-calendar-event me-1"></i>Limite: {formatDate(actividad.fechaLimite)}
+                    </p>
+                    {actividad.entrega && (
+                      <p className="small text-muted mb-0">
+                        <i className="bi bi-award me-1"></i>Nota: {actividad.entrega.nota}/100
+                      </p>
+                    )}
+                  </div>
+                  <div className="card-footer bg-transparent border-top">
+                    <button
+                      className={`btn btn-sm w-100 ${actividad.estado === 'pendiente' ? 'btn-primary' : 'btn-outline-primary'}`}
+                      onClick={() => navigate(`/alumno/actividades/${actividad.id}`)}
+                    >
+                      <i className={`bi ${actividad.estado === 'pendiente' ? 'bi-pencil-square' : 'bi-eye'} me-1`}></i>
+                      {actividad.estado === 'pendiente' ? 'Resolver' : 'Ver actividad'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Results count */}
       <div className="d-flex justify-content-between align-items-center mb-3">

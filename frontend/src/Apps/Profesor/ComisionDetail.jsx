@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { comisionService } from '../../Services/api';
+import { useAuth } from '../../Contexts/AuthContext';
 import '../../styles/custom-theme.css';
 
 export const ComisionDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [comision, setComision] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -46,12 +48,13 @@ export const ComisionDetail = () => {
   }
 
   const alumnos = comision.alumnos || [];
+  const materiasProfesor = (comision.materias || []).filter((cm) => String(cm.profesor?.id) === String(user?.id));
 
   return (
     <div className="container py-4">
       {/* Header */}
       <div className="d-flex align-items-center mb-4">
-        <button className="btn btn-outline-primary me-3" onClick={() => navigate('/profesor/dashboard')}>
+        <button className="btn btn-outline-primary me-3" onClick={() => navigate('/profesor/comisiones')}>
           <i className="bi bi-arrow-left"></i>
         </button>
         <div className="flex-grow-1">
@@ -75,7 +78,7 @@ export const ComisionDetail = () => {
           </div>
           <div className="col-md-3">
             <small className="text-muted d-block mb-1">Materias</small>
-            <strong className="fs-5">{comision.materias?.length || 0}</strong>
+            <strong className="fs-5">{materiasProfesor.length}</strong>
           </div>
           <div className="col-md-3">
             <small className="text-muted d-block mb-1">Alumnos</small>
@@ -88,17 +91,18 @@ export const ComisionDetail = () => {
       </div>
 
       {/* Materias */}
-      <h5 className="fw-semibold mb-3"><i className="bi bi-book me-2"></i>Materias ({comision.materias?.length || 0})</h5>
-      {comision.materias?.length > 0 ? (
+      <h5 className="fw-semibold mb-3"><i className="bi bi-book me-2"></i>Materias asignadas ({materiasProfesor.length})</h5>
+      {materiasProfesor.length > 0 ? (
         <div className="row g-3 mb-4">
-          {comision.materias.map(cm => (
+          {materiasProfesor.map(cm => (
             <div key={cm.id} className="col-md-6 col-lg-4">
               <div className="card-edu p-3" style={{ cursor: 'pointer' }}
                    onClick={() => navigate(`/profesor/comision/${id}/materia/${cm.materia?.id}`)}>
                 <h6 className="fw-semibold mb-1">{cm.materia?.nombre}</h6>
                 <small className="text-muted">Prof: {cm.profesor?.name} {cm.profesor?.surname}</small>
-                <div className="mt-2">
+                <div className="mt-2 d-flex gap-2 flex-wrap">
                   <span className="badge bg-secondary">{cm._count?.materiales || 0} materiales</span>
+                  <span className="badge bg-primary">{cm._count?.actividades || 0} actividades</span>
                 </div>
               </div>
             </div>

@@ -137,6 +137,10 @@ export const AlumnoDashboard = () => {
                             <small className="text-muted">
                               Prof. {comisionMateria.profesor?.name} {comisionMateria.profesor?.surname}
                             </small>
+                            <div className="mt-1 d-flex gap-1 flex-wrap">
+                              <span className="badge bg-light text-dark">{comisionMateria._count?.materiales || 0} materiales</span>
+                              <span className="badge bg-primary">{comisionMateria._count?.actividades || 0} actividades</span>
+                            </div>
                           </div>
                           <i className="bi bi-chevron-right text-muted"></i>
                         </div>
@@ -154,4 +158,3 @@ export const AlumnoDashboard = () => {
 }
 
 export default AlumnoDashboard;
-

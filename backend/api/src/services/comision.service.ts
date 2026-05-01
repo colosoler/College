@@ -21,7 +21,7 @@ const comisionInclude = {
     include: {
       materia: { select: { id: true, nombre: true } },
       profesor: { select: { id: true, name: true, surname: true, email: true } },
-      _count: { select: { materiales: true } },
+      _count: { select: { materiales: true, actividades: true } },
     },
   },
   _count: {
@@ -229,7 +229,7 @@ export async function getComisionesByProfesor(profesorId: number) {
     include: {
       comision: { select: { id: true, nombre: true, anio: true, turno: true, activa: true } },
       materia: { select: { id: true, nombre: true } },
-      _count: { select: { materiales: true } },
+      _count: { select: { materiales: true, actividades: true } },
     },
     orderBy: [{ comision: { anio: 'asc' } }, { comision: { nombre: 'asc' } }],
   });
@@ -248,7 +248,7 @@ export async function getComisionesByAlumno(alumnoId: number) {
             include: {
               materia: { select: { id: true, nombre: true } },
               profesor: { select: { id: true, name: true, surname: true } },
-              _count: { select: { materiales: true } },
+              _count: { select: { materiales: true, actividades: true } },
             },
           },
         },
