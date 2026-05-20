@@ -61,8 +61,14 @@ describe('MaterialService - createMaterial', () => {
 		const result = await createMaterial(mockMaterialData, profesorId);
 
 		expect(result).toEqual(mockCreatedMaterial);
-		expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: profesorId } });
-		expect(prisma.comisionMateria.findUnique).toHaveBeenCalledWith({ where: { id: mockMaterialData.comisionMateriaId } });
+		expect(prisma.user.findUnique).toHaveBeenCalledWith({
+			where: { id: profesorId },
+			select: { id: true, role: true },
+		});
+		expect(prisma.comisionMateria.findUnique).toHaveBeenCalledWith({
+			where: { id: mockMaterialData.comisionMateriaId },
+			select: { id: true, profesorId: true },
+		});
 	});
 
 	test('debe lanzar error 403 cuando el usuario no es profesor', async () => {
