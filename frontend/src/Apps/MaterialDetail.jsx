@@ -47,7 +47,7 @@ export const MaterialDetail = () => {
   const [material, setMaterial] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pdfObjectUrl, setPdfObjectUrl] = useState('');
+  const [pdfUrl, setPdfUrl] = useState('');
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
 
@@ -73,19 +73,16 @@ export const MaterialDetail = () => {
   useEffect(() => {
     if (!material || resourceType !== 'PDF') return undefined;
 
-    let objectUrl = '';
     let cancelled = false;
 
     const loadPdf = async () => {
       try {
         setPdfLoading(true);
         setPdfError('');
-        const res = await materialService.getFile(id);
+        const res = await materialService.getFileUrl(id);
         if (cancelled) return;
 
-        const blob = new Blob([res.data], { type: 'application/pdf' });
-        objectUrl = URL.createObjectURL(blob);
-        setPdfObjectUrl(objectUrl);
+        setPdfUrl(res.data?.data?.url || '');
       } catch (err) {
         if (!cancelled) {
           setPdfError(err.response?.data?.message || 'No se pudo cargar la vista previa del PDF');
@@ -99,19 +96,18 @@ export const MaterialDetail = () => {
 
     return () => {
       cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      setPdfObjectUrl('');
+      setPdfUrl('');
     };
   }, [id, material, resourceType]);
 
   const embedUrl = useMemo(() => {
     if (!material?.archivo) return null;
     if (resourceType === 'PDF') {
-      return pdfObjectUrl;
+      return pdfUrl;
     }
 
     return getEmbeddableLink(material.archivo);
-  }, [material?.archivo, pdfObjectUrl, resourceType]);
+  }, [material?.archivo, pdfUrl, resourceType]);
 
   const pdfFileName = material ? `${material.titulo || 'material'}.pdf` : 'material.pdf';
 
@@ -146,8 +142,8 @@ export const MaterialDetail = () => {
         </div>
         {resourceType === 'PDF' ? (
           <a
-            className={`btn btn-outline-primary ${pdfObjectUrl ? '' : 'disabled'}`}
-            href={pdfObjectUrl || undefined}
+            className={`btn btn-outline-primary ${pdfUrl ? '' : 'disabled'}`}
+            href={pdfUrl || undefined}
             download={pdfFileName}
           >
             <i className="bi bi-download me-2"></i>Descargar PDF
@@ -178,8 +174,8 @@ export const MaterialDetail = () => {
             <i className="bi bi-file-earmark-pdf" style={{ fontSize: '3rem', color: 'var(--primary-color)' }}></i>
             <h5 className="mt-3">No se pudo previsualizar el PDF</h5>
             <p className="text-muted">{pdfError}</p>
-            {pdfObjectUrl && (
-              <a className="btn btn-primary" href={pdfObjectUrl} download={pdfFileName}>
+            {pdfUrl && (
+              <a className="btn btn-primary" href={pdfUrl} download={pdfFileName}>
                 Descargar PDF
               </a>
             )}
