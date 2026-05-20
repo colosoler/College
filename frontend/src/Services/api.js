@@ -55,6 +55,9 @@ export const materialService = {
 
   // Get material PDF bytes for inline preview
   getFile: (id) => api.get(`/materials/${id}/file`, { responseType: 'blob' }),
+
+  // Get a validated direct PDF URL for inline preview/download
+  getFileUrl: (id) => api.get(`/materials/${id}/file-url`),
   
   // Get materials by comision
   getByComision: (comisionId, params = {}) => 
