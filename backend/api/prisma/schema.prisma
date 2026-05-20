@@ -25,6 +25,7 @@ model User {
   inscripciones    AlumnoComision[]
   entregasActividad ActividadEntrega[]
 
+  @@index([role, surname, name])
   @@map("users")
 }
 
@@ -76,6 +77,7 @@ model ComisionMateria {
 
   @@unique([comisionId, materiaId])
   @@index([profesorId])
+  @@index([profesorId, comisionId, materiaId])
   @@index([materiaId])
   @@map("comision_materia")
 }
@@ -93,6 +95,7 @@ model AlumnoComision {
 
   @@unique([alumnoId, comisionId])
   @@index([comisionId])
+  @@index([alumnoId, activo])
   @@map("alumno_comision")
 }
 
@@ -116,7 +119,9 @@ model Material {
   añoCursada       Int?
 
   @@index([comisionMateriaId])
+  @@index([comisionMateriaId, createdAt])
   @@index([tipo])
+  @@index([tipo, createdAt])
   @@index([createdAt])
   @@map("materials")
 }
@@ -135,6 +140,8 @@ model Actividad {
   entregas          ActividadEntrega[]
 
   @@index([comisionMateriaId])
+  @@index([comisionMateriaId, fechaLimite])
+  @@index([comisionMateriaId, createdAt])
   @@index([fechaLimite])
   @@map("actividades")
 }
