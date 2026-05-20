@@ -1,75 +1,99 @@
 import { Request, Response, NextFunction } from 'express';
-import { CreateUserRequest, UpdateUserRequest, UserData} from '../types/user.types';
+import { CreateUserRequest, UpdateUserRequest, UserData } from '../types/user.types';
 import * as userService from '../services/user.service';
 
-
-export async function getAllUsers(req: Request, res:Response, next: NextFunction) {
- try {
- const users = await userService.getAllUsers();
- res.json(users);
- } catch (error) {
- next(error);
- }
+function parsePositiveInt(value: unknown, fallback: number) {
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-export async function searchUsers(req: Request, res: Response, next: NextFunction) {
+function sendUsersResponse(res: Response, result: userService.PaginatedUsers) {
+  return res.json({
+    success: true,
+    data: result.data,
+    pagination: result.pagination,
+  });
+}
+
+export async function getAllUsers(req: Request, res: Response, next: NextFunction) {
   try {
-    const q = (req.query.q as string) || '';
-    const role = req.query.role as string | undefined;
-    const users = await userService.searchUsers(q, role);
-    res.json(users);
+    const result = await userService.getAllUsers({
+      page: parsePositiveInt(req.query.page, 1),
+      limit: parsePositiveInt(req.query.limit, 20),
+      role: req.query.role as string | undefined,
+      q: (req.query.q || req.query.query) as string | undefined,
+      includeInscripciones:
+        req.query.includeInscripciones === 'true' ||
+        req.query.include === 'inscripciones' ||
+        String(req.query.role || '').toUpperCase() === 'ALUMNO',
+    });
+
+    return sendUsersResponse(res, result);
   } catch (error) {
     next(error);
   }
 }
 
+export async function searchUsers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await userService.getAllUsers({
+      page: parsePositiveInt(req.query.page, 1),
+      limit: parsePositiveInt(req.query.limit, 20),
+      q: (req.query.q || req.query.query) as string | undefined,
+      role: req.query.role as string | undefined,
+      includeInscripciones:
+        req.query.includeInscripciones === 'true' ||
+        req.query.include === 'inscripciones' ||
+        String(req.query.role || '').toUpperCase() === 'ALUMNO',
+    });
 
-export async function getUserById(req: Request<{id: string}>, res: Response<UserData>, next: NextFunction) {
- try {
- const id = parseInt(req.params.id);
- const user = await userService.getUserById(id);
- res.json(user)
- } catch (error) {
- next(error);
- }
+    return sendUsersResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
 }
 
+export async function getUserById(req: Request<{ id: string }>, res: Response<UserData>, next: NextFunction) {
+  try {
+    const id = parseInt(req.params.id);
+    const user = await userService.getUserById(id);
+    res.json(user);
+  } catch (error) {
+    next(error);
+  }
+}
 
-export async function createUser(req: Request, res: Response, next: NextFunction){
-  console.log("Controller - req.body:", req.body);
- try {
+export async function createUser(req: Request<{}, any, CreateUserRequest>, res: Response, next: NextFunction) {
+  try {
     const user = await userService.createUser(req.body);
     res.status(201).json({
       success: true,
-      data: user
+      data: user,
     });
- } catch (error) {
- next(error);
- }
+  } catch (error) {
+    next(error);
+  }
 }
 
-
-export async function updateUser(req: Request, res: Response, next: NextFunction) {
- try {
+export async function updateUser(req: Request<{ id: string }, any, UpdateUserRequest>, res: Response, next: NextFunction) {
+  try {
     const id = parseInt(req.params.id);
     const user = await userService.updateUser(id, req.body);
     res.status(200).json({
       success: true,
       data: user,
     });
- } catch (error) {
+  } catch (error) {
     next(error);
- }
+  }
 }
 
-
-export async function deleteUser(req: Request<{ id: string }>, res: Response,
-next: NextFunction) {
+export async function deleteUser(req: Request<{ id: string }>, res: Response, next: NextFunction) {
   try {
     const id = parseInt(req.params.id);
     const { password } = req.body;
     if (!password) {
-      return res.status(400).json({ success: false, message: 'La contraseña es requerida' });
+      return res.status(400).json({ success: false, message: 'La contrasena es requerida' });
     }
     await userService.deleteUser(id, password);
     res.json({ success: true, message: 'User deleted successfully.' });
@@ -85,13 +109,12 @@ export async function updateProfilePicture(
 ) {
   try {
     const { id } = req.params;
-    const file = req.file as any; 
+    const file = req.file as any;
 
     if (!file || !file.path) {
-      return res.status(400).json({ success: false, message: 'No se envió ninguna imagen' });
+      return res.status(400).json({ success: false, message: 'No se envio ninguna imagen' });
     }
 
-    console.log("req.file:", req.file);
     const updatedUser = await userService.updateUserProfilePicture(Number(id), file.path);
 
     res.status(200).json({
@@ -103,7 +126,6 @@ export async function updateProfilePicture(
     next(error);
   }
 }
-
 
 export async function deleteProfilePicture(
   req: Request<{ id: string }>,
