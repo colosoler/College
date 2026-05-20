@@ -23,8 +23,12 @@
   --accent-light: #DEB887;
   
   /* Neutrales */
-  --background: #F8F9FA;
+  --background: #FFFFFF;
   --background-alt: #EDF2E7;
+  --page-grid-background:
+    linear-gradient(rgba(26, 46, 25, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26, 46, 25, 0.08) 1px, transparent 1px),
+    #FFFFFF;
   --surface: #FFFFFF;
   --surface-hover: #F5F7F3;
   
@@ -55,9 +59,16 @@
 /* ===== Estilos Base ===== */
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: var(--background);
+  background: var(--page-grid-background);
+  background-size: 24px 24px;
   color: var(--text-primary);
   line-height: 1.6;
+}
+
+#root {
+  min-height: 100vh;
+  background: var(--page-grid-background);
+  background-size: 24px 24px;
 }
 
 /* ===== Botones ===== */
