@@ -232,10 +232,10 @@ export const ProfesorMateriales = () => {
                   </div>
                   <div className="card-footer bg-transparent border-top d-flex gap-2">
                     {material.archivo && (
-                      <a href={material.archivo} target="_blank" rel="noopener noreferrer"
+                      <Link to={`/materiales/${material.id}`}
                          className="btn btn-sm btn-outline-primary">
                         <i className="bi bi-eye me-1"></i>Ver
-                      </a>
+                      </Link>
                     )}
                     <button className="btn btn-sm btn-outline-secondary"
                             onClick={() => navigate(`/profesor/editar/${material.id}`)}>

@@ -100,7 +100,8 @@ model Material {
   id               Int            @id @default(autoincrement())
   titulo           String         @db.VarChar(200)
   descripcion      String?
-  archivo          String         // URL del archivo (Cloudinary)
+  archivo          String         // URL del archivo (Cloudinary) o enlace externo
+  tipoRecurso      TipoRecursoMaterial @default(PDF)
   tipo             TipoMaterial
   fecha            DateTime       @default(now())
   createdAt        DateTime       @default(now())
@@ -200,6 +201,11 @@ enum TipoMaterial {
   VIDEO
   PRESENTACION
   OTRO
+}
+
+enum TipoRecursoMaterial {
+  PDF
+  LINK
 }
 
 enum PreguntaTipo {

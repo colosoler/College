@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { comisionService, materialService } from '../../Services/api';
+import { Link } from 'react-router-dom';
+import { materialService } from '../../Services/api';
 import '../../styles/custom-theme.css';
 
 const TIPOS_MATERIAL = [
@@ -32,29 +33,15 @@ function getTipoBadgeClass(tipo) {
 
 export const AlumnoMateriales = () => {
   const [materiales, setMateriales] = useState([]);
-  const [comisiones, setComisiones] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ comisionId: '', tipo: '', query: '' });
+  const [filters, setFilters] = useState({ tipo: '', query: '' });
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [alert, setAlert] = useState(null);
 
   useEffect(() => {
-    loadComisiones();
-  }, []);
-
-  useEffect(() => {
     loadMateriales();
   }, [filters, page]);
-
-  const loadComisiones = async () => {
-    try {
-      const res = await comisionService.getComisionesAlumno();
-      setComisiones(res.data?.data || res.data || []);
-    } catch (error) {
-      console.error('Error cargando comisiones:', error);
-    }
-  };
 
   const loadMateriales = async () => {
     try {
@@ -62,8 +49,6 @@ export const AlumnoMateriales = () => {
       const params = { page, limit: 12 };
       if (filters.query) params.query = filters.query;
       if (filters.tipo) params.tipo = filters.tipo;
-      if (filters.comisionId) params.comisionId = filters.comisionId;
-
       const res = await materialService.getForAlumno(params);
       const data = res.data;
       setMateriales(data?.data || []);
@@ -86,7 +71,7 @@ export const AlumnoMateriales = () => {
   };
 
   const handleShare = async (material) => {
-    const url = material.archivo || `${window.location.origin}/alumno/materiales`;
+    const url = `${window.location.origin}/materiales/${material.id}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: material.titulo, url });
@@ -104,7 +89,7 @@ export const AlumnoMateriales = () => {
         <h1 className="h3 fw-bold text-primary-edu">
           <i className="bi bi-folder me-2"></i>Materiales
         </h1>
-        <p className="text-muted">Explorá los materiales de tus comisiones</p>
+        <p className="text-muted">Explorá los materiales de tu comisión</p>
       </div>
 
       {alert && (
@@ -117,21 +102,12 @@ export const AlumnoMateriales = () => {
       {/* Filters */}
       <div className="card-edu p-3 mb-4">
         <div className="row g-3 align-items-center">
-          <div className="col-md-6">
+          <div className="col-md-7">
             <div className="search-bar">
               <i className="bi bi-search search-icon"></i>
               <input type="text" className="form-control" placeholder="Buscar materiales..."
                      value={filters.query} onChange={(e) => handleFilterChange('query', e.target.value)} />
             </div>
-          </div>
-          <div className="col-md-3">
-            <select className="form-select form-control-edu" value={filters.comisionId}
-                    onChange={(e) => handleFilterChange('comisionId', e.target.value)}>
-              <option value="">Todas las comisiones</option>
-              {comisiones.map((comision) => (
-                <option key={comision.id} value={comision.id}>{comision.nombre}</option>
-              ))}
-            </select>
           </div>
           <div className="col-md-3">
             <select className="form-select form-control-edu" value={filters.tipo}
@@ -143,7 +119,7 @@ export const AlumnoMateriales = () => {
           </div>
           <div className="col-md-2">
             <button className="btn btn-outline-primary w-100"
-                    onClick={() => { setFilters({ comisionId: '', tipo: '', query: '' }); setPage(1); }}>
+                    onClick={() => { setFilters({ tipo: '', query: '' }); setPage(1); }}>
               Limpiar
             </button>
           </div>
@@ -164,7 +140,7 @@ export const AlumnoMateriales = () => {
         <div className="text-center py-5">
           <i className="bi bi-folder2-open" style={{ fontSize: '4rem', color: 'var(--border-color)' }}></i>
           <h4 className="mt-3">No se encontraron materiales</h4>
-          <p className="text-muted">El administrador te asignará a comisiones para ver los materiales de tus profesores</p>
+          <p className="text-muted">El administrador te asignará a una comisión para ver los materiales de tus profesores</p>
         </div>
       ) : (
         <>
@@ -199,10 +175,10 @@ export const AlumnoMateriales = () => {
                   </div>
                   <div className="card-footer bg-transparent border-top d-flex gap-2">
                     {material.archivo && (
-                      <a href={material.archivo} target="_blank" rel="noopener noreferrer"
+                      <Link to={`/materiales/${material.id}`}
                          className="btn btn-sm btn-primary flex-grow-1">
                         <i className="bi bi-eye me-1"></i>Ver
-                      </a>
+                      </Link>
                     )}
                     <button className="btn btn-sm btn-outline-secondary"
                             onClick={() => handleShare(material)} title="Compartir">

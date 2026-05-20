@@ -27,7 +27,26 @@ export async function searchUsers(query: string, role?: string): Promise<UserDat
     where,
     orderBy: [{ surname: 'asc' }, { name: 'asc' }],
     take: 20,
-    select: { id: true, name: true, surname: true, email: true, username: true, role: true, createdAt: true, updatedAt: true, profilePicture: true },
+    select: {
+      id: true,
+      name: true,
+      surname: true,
+      email: true,
+      username: true,
+      role: true,
+      createdAt: true,
+      updatedAt: true,
+      profilePicture: true,
+      inscripciones: {
+        where: { activo: true },
+        select: {
+          id: true,
+          comisionId: true,
+          comision: { select: { id: true, nombre: true, anio: true, turno: true } },
+        },
+        take: 1,
+      },
+    },
   });
   return users as unknown as UserData[];
 }
@@ -156,4 +175,3 @@ export async function deleteUserProfilePicture(id: number) {
     data: { profilePicture: null },
   });
 }
-

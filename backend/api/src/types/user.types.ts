@@ -11,7 +11,18 @@ export interface User {
     updatedAt: Date;
 }
 
-export interface UserData extends Omit<User, 'password'> {}
+export interface UserData extends Omit<User, 'password'> {
+    inscripciones?: Array<{
+        id: number;
+        comisionId: number;
+        comision: {
+            id: number;
+            nombre: string;
+            anio: number;
+            turno: string | null;
+        };
+    }>;
+}
 
 export interface CreateUserRequest {
     name: string;

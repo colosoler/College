@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { materiaService } from '../../Services/api';
 import { DeleteConfirm } from '../../Components/DeleteConfirm';
+import { Alert } from '../../Components/Alert';
 import '../../styles/admin-panel.css';
 
 const initialMateria = { nombre: '', anio: 1, descripcion: '' };
@@ -23,6 +24,7 @@ export function AdminMaterias() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [deleteAlert, setDeleteAlert] = useState({ show: false, message: '', variant: 'success' });
 
   useEffect(() => {
     loadMaterias();
@@ -103,11 +105,20 @@ export function AdminMaterias() {
       await materiaService.delete(deleteTarget.id);
       setDeleteTarget(null);
       await loadMaterias();
-      setSuccess('Materia eliminada correctamente');
+      setDeleteAlert({ show: true, message: 'Materia eliminada correctamente', variant: 'success' });
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al eliminar materia');
+      setDeleteAlert({ show: true, message: err.response?.data?.message || 'Error al eliminar materia', variant: 'danger' });
     }
   };
+
+  const renderDeleteAlert = () => (
+    <Alert
+      show={deleteAlert.show}
+      message={deleteAlert.message}
+      variant={deleteAlert.variant}
+      onClose={() => setDeleteAlert((prev) => ({ ...prev, show: false }))}
+    />
+  );
 
   const renderMessages = () => (
     <>
@@ -129,6 +140,7 @@ export function AdminMaterias() {
   if (!isListView) {
     return (
       <div className="container py-4">
+        {renderDeleteAlert()}
         <div className="admin-page-head mb-4">
           <div>
             <span className="option-badge badge-blue">Administración académica</span>
@@ -207,6 +219,7 @@ export function AdminMaterias() {
 
   return (
     <div className="container py-4">
+      {renderDeleteAlert()}
       <div className="admin-page-head mb-4">
         <div>
           <span className="option-badge badge-blue">Plan academico</span>

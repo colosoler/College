@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { materialService, comisionService } from '../../Services/api';
+import { validateMaterialPdf } from '../../Validations/fileValidation';
 import '../../styles/custom-theme.css';
 
 const TIPOS_MATERIAL = [
@@ -34,7 +35,8 @@ export const MaterialForm = () => {
     titulo: '', descripcion: '', tipo: 'APUNTE',
     comisionId: '', materiaId: '', comisionMateriaId: '',
     numeroParcial: '', añoCursada: new Date().getFullYear(),
-    archivo: ''
+    archivo: '',
+    tipoRecurso: 'PDF'
   });
 
   const location = useLocation();
@@ -75,7 +77,8 @@ export const MaterialForm = () => {
           comisionMateriaId: material.comisionMateriaId || '',
           numeroParcial: material.numeroParcial || '',
           añoCursada: material.añoCursada || new Date().getFullYear(),
-          archivo: material.archivo || ''
+          archivo: material.archivo || '',
+          tipoRecurso: material.tipoRecurso || 'PDF'
         });
       }
     } catch (error) {
@@ -89,6 +92,15 @@ export const MaterialForm = () => {
   const showAlert = (text, type = 'success') => {
     setAlert({ text, type });
     setTimeout(() => setAlert(null), 4000);
+  };
+
+  const isValidUrl = (value) => {
+    try {
+      const url = new URL(value);
+      return ['http:', 'https:'].includes(url.protocol);
+    } catch {
+      return false;
+    }
   };
 
   const handleChange = (e) => {
@@ -118,11 +130,27 @@ export const MaterialForm = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleResourceTypeChange = (tipoRecurso) => {
+    if (formData.tipoRecurso === tipoRecurso) return;
+
+    setSelectedFile(null);
+    setFormData((prev) => ({
+      ...prev,
+      tipoRecurso,
+      archivo: prev.tipoRecurso === tipoRecurso ? prev.archivo : '',
+    }));
+
+    const fileInput = document.getElementById('archivo');
+    if (fileInput) fileInput.value = '';
+  };
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (file.size > 50 * 1024 * 1024) {
-        showAlert('El archivo no puede superar los 50MB', 'warning');
+      const validation = validateMaterialPdf(file);
+      if (!validation.valid) {
+        showAlert(validation.message, 'warning');
+        e.target.value = '';
         return;
       }
       setSelectedFile(file);
@@ -135,25 +163,41 @@ export const MaterialForm = () => {
     if (!formData.titulo.trim()) { showAlert('El título es obligatorio', 'warning'); return; }
     if (!formData.tipo) { showAlert('Seleccioná un tipo de material', 'warning'); return; }
     if (!formData.comisionMateriaId) { showAlert('Seleccioná una materia/comisión', 'warning'); return; }
-    if (!isEditing && !selectedFile && !formData.archivo) {
-      showAlert('Debés subir un archivo', 'warning'); return;
+    if (formData.tipoRecurso === 'PDF') {
+      if (!selectedFile && !formData.archivo) {
+        showAlert('Debes subir un PDF', 'warning'); return;
+      }
+
+      if (selectedFile) {
+        const validation = validateMaterialPdf(selectedFile);
+        if (!validation.valid) {
+          showAlert(validation.message, 'warning'); return;
+        }
+      }
+    }
+
+    if (formData.tipoRecurso === 'LINK' && !isValidUrl(formData.archivo.trim())) {
+      showAlert('Ingresa una URL valida', 'warning'); return;
     }
 
     try {
       setLoading(true);
       let archivoUrl = formData.archivo;
 
-      if (selectedFile) {
+      if (formData.tipoRecurso === 'PDF' && selectedFile) {
         setUploading(true);
         const uploadRes = await materialService.uploadFile(selectedFile);
         archivoUrl = uploadRes.data?.url || uploadRes.data;
         setUploading(false);
+      } else if (formData.tipoRecurso === 'LINK') {
+        archivoUrl = formData.archivo.trim();
       }
 
       const payload = {
         titulo: formData.titulo,
         descripcion: formData.descripcion,
         tipo: formData.tipo,
+        tipoRecurso: formData.tipoRecurso,
         archivo: archivoUrl,
         comisionMateriaId: parseInt(formData.comisionMateriaId),
         numeroParcial: formData.numeroParcial ? parseInt(formData.numeroParcial) : undefined,
@@ -307,33 +351,66 @@ export const MaterialForm = () => {
               </div>
             </div>
 
-            {/* Archivo */}
+            {/* Recurso */}
             <div className="card-edu p-4 mb-4">
               <h5 className="fw-semibold mb-4">
-                <i className="bi bi-file-earmark-arrow-up me-2"></i>Archivo
+                <i className="bi bi-file-earmark-arrow-up me-2"></i>Recurso
               </h5>
 
-              {formData.archivo && !selectedFile && (
+              <div className="btn-group w-100 mb-3" role="group" aria-label="Tipo de recurso">
+                <button
+                  type="button"
+                  className={`btn ${formData.tipoRecurso === 'PDF' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => handleResourceTypeChange('PDF')}
+                >
+                  <i className="bi bi-file-earmark-pdf me-2"></i>PDF
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${formData.tipoRecurso === 'LINK' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => handleResourceTypeChange('LINK')}
+                >
+                  <i className="bi bi-link-45deg me-2"></i>Link externo
+                </button>
+              </div>
+
+              {formData.tipoRecurso === 'PDF' && formData.archivo && !selectedFile && (
                 <div className="alert alert-info d-flex align-items-center mb-3">
                   <i className="bi bi-file-earmark me-2"></i>
                   <span>Archivo actual: <strong>{formData.archivo.split('/').pop()}</strong></span>
                 </div>
               )}
 
-              <div className="border border-2 rounded p-4 text-center"
-                   style={{ borderStyle: 'dashed', borderColor: 'var(--border-color)', cursor: 'pointer' }}
-                   onClick={() => document.getElementById('archivo')?.click()}>
-                <input type="file" id="archivo" className="d-none"
-                       onChange={handleFileChange}
-                       accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.rar" />
-                <i className="bi bi-cloud-arrow-up" style={{ fontSize: '2.5rem', color: 'var(--primary-color)' }}></i>
-                <p className="mb-1 fw-medium mt-2">
-                  {selectedFile ? (
-                    <><i className="bi bi-check-circle text-success me-2"></i>{selectedFile.name}</>
-                  ) : 'Hacé clic para seleccionar un archivo'}
-                </p>
-                <small className="text-muted">PDF, Word, PowerPoint, Excel, TXT, ZIP (máx 50MB)</small>
-              </div>
+              {formData.tipoRecurso === 'PDF' ? (
+                <div className="border border-2 rounded p-4 text-center"
+                     style={{ borderStyle: 'dashed', borderColor: 'var(--border-color)', cursor: 'pointer' }}
+                     onClick={() => document.getElementById('archivo')?.click()}>
+                  <input type="file" id="archivo" className="d-none"
+                         onChange={handleFileChange}
+                         accept="application/pdf,.pdf" />
+                  <i className="bi bi-cloud-arrow-up" style={{ fontSize: '2.5rem', color: 'var(--primary-color)' }}></i>
+                  <p className="mb-1 fw-medium mt-2">
+                    {selectedFile ? (
+                      <><i className="bi bi-check-circle text-success me-2"></i>{selectedFile.name}</>
+                    ) : 'Hace clic para seleccionar un PDF'}
+                  </p>
+                  <small className="text-muted">Solo PDF (max 50 MB)</small>
+                </div>
+              ) : (
+                <div className="mb-3">
+                  <label className="form-label form-label-edu">URL externa *</label>
+                  <input
+                    type="url"
+                    name="archivo"
+                    className="form-control form-control-edu"
+                    value={formData.archivo}
+                    onChange={handleChange}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    required
+                  />
+                  <small className="text-muted">Puede ser YouTube, Google Drive u otro enlace accesible.</small>
+                </div>
+              )}
             </div>
 
             {/* Botones */}
@@ -376,7 +453,7 @@ export const MaterialForm = () => {
                 <strong>Descripción útil:</strong> Agregá información adicional como temas cubiertos o instrucciones.
               </li>
               <li>
-                <strong>Formatos aceptados:</strong> PDF es el formato recomendado para mejor compatibilidad.
+                <strong>Recursos aceptados:</strong> Subi un PDF o pega un enlace externo valido.
               </li>
             </ul>
           </div>

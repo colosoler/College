@@ -38,6 +38,7 @@ const AdminComisiones = lazyPage(() => import('./Apps/Admin/AdminComisiones'), '
 const AdminMateriales = lazyPage(() => import('./Apps/Admin/AdminMateriales'), 'AdminMateriales');
 const ProfilePage = lazyPage(() => import('./Apps/ProfilePage'), 'ProfilePage');
 const SettingsPage = lazyPage(() => import('./Apps/SettingsPage'), 'SettingsPage');
+const MaterialDetail = lazyPage(() => import('./Apps/MaterialDetail'), 'MaterialDetail');
 
 function PageFallback() {
   return (
@@ -224,6 +225,11 @@ function App() {
               <Route path="/settings" element={
                 <PrivateRoute>
                   <SettingsPage/>
+                </PrivateRoute>
+              } />
+              <Route path="/materiales/:id" element={
+                <PrivateRoute>
+                  <MaterialDetail/>
                 </PrivateRoute>
               } />
 

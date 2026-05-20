@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { comisionService, materiaService, userService } from '../../Services/api';
 import { DeleteConfirm } from '../../Components/DeleteConfirm';
+import { Alert } from '../../Components/Alert';
 import '../../styles/admin-panel.css';
 
 const initialComision = { nombre: '', anio: 1, turno: '', descripcion: '' };
@@ -33,6 +34,7 @@ export function AdminComisiones() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [deleteAlert, setDeleteAlert] = useState({ show: false, message: '', variant: 'success' });
   const searchTimeout = useRef(null);
 
   useEffect(() => {
@@ -96,6 +98,11 @@ export function AdminComisiones() {
   const materiasForComision = selectedComision
     ? materias.filter((materia) => materia.anio === selectedComision.anio && !assignedMateriaIds.has(materia.id))
     : [];
+  const getAlumnoComision = (alumno) => alumno.inscripciones?.[0]?.comision || null;
+  const isAlumnoAssignedToOtherComision = (alumno) => {
+    const comision = getAlumnoComision(alumno);
+    return Boolean(comision && comision.id !== selectedComision?.id);
+  };
 
   const clearMessages = () => {
     setError('');
@@ -155,11 +162,20 @@ export function AdminComisiones() {
       if (selectedComision?.id === deleteTarget.id) setSelectedComision(null);
       setDeleteTarget(null);
       await loadComisiones();
-      setSuccess('Comisión eliminada correctamente');
+      setDeleteAlert({ show: true, message: 'Comisión eliminada correctamente', variant: 'success' });
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al eliminar comisión');
+      setDeleteAlert({ show: true, message: err.response?.data?.message || 'Error al eliminar comisión', variant: 'danger' });
     }
   };
+
+  const renderDeleteAlert = () => (
+    <Alert
+      show={deleteAlert.show}
+      message={deleteAlert.message}
+      variant={deleteAlert.variant}
+      onClose={() => setDeleteAlert((prev) => ({ ...prev, show: false }))}
+    />
+  );
 
   const handleAddMateria = async (event) => {
     event.preventDefault();
@@ -265,6 +281,7 @@ export function AdminComisiones() {
   if (!isListView) {
     return (
       <div className="container py-4">
+        {renderDeleteAlert()}
         <div className="admin-page-head mb-4">
           <div>
             <span className="option-badge badge-teal">Administración académica</span>
@@ -359,6 +376,7 @@ export function AdminComisiones() {
 
   return (
     <div className="container py-4">
+      {renderDeleteAlert()}
       <div className="admin-page-head mb-4">
         <div>
           <span className="option-badge badge-teal">Gestión institucional</span>
@@ -600,10 +618,16 @@ export function AdminComisiones() {
                             key={alumno.id}
                             type="button"
                             className="list-group-item list-group-item-action py-2"
-                            onClick={() => handleAddAlumno(alumno.id)}
+                            onClick={() => {
+                              if (!isAlumnoAssignedToOtherComision(alumno)) handleAddAlumno(alumno.id);
+                            }}
+                            disabled={isAlumnoAssignedToOtherComision(alumno)}
                           >
                             <strong>{alumno.name} {alumno.surname}</strong>
                             <small className="d-block text-muted">{alumno.email}</small>
+                            <small className={`d-block ${getAlumnoComision(alumno) ? 'text-primary' : 'text-muted'}`}>
+                              Comisión: {getAlumnoComision(alumno)?.nombre || 'Sin asignar'}
+                            </small>
                           </button>
                         ))}
                       </div>

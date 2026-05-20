@@ -136,7 +136,7 @@ export const MaterialCard = ({ material, onDelete }) => {
                 <button
                   className="menu-item"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/material/${material.id}`);
+                    navigator.clipboard.writeText(`${window.location.origin}/materiales/${material.id}`);
                     setShowCopyMsg(true);
                     setTimeout(() => setShowCopyMsg(false), 2500);
                     setShowMenu(false);
@@ -183,7 +183,7 @@ export const MaterialCard = ({ material, onDelete }) => {
         <div className="card-footer">
           <Vote material={material} />
           <div className="card-footer-right">
-            <Link to={`/material/${material.id}`} className="btn-view-material">
+            <Link to={`/materiales/${material.id}`} className="btn-view-material">
               <Eye className="icon-btn" />
               Ver Material
             </Link>

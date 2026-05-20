@@ -1,30 +1,142 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { materialService } from '../../Services/api';
+import { comisionService, materiaService, materialService, userService } from '../../Services/api';
 import { useDebouncedValue } from '../../Hooks/useDebouncedValue';
+import { Alert } from '../../Components/Alert';
+import { DeleteConfirm } from '../../Components/DeleteConfirm';
 import '../../styles/admin-panel.css';
+
+const readList = (response) => {
+  const data = response.data?.data || response.data?.materias || response.data || [];
+  return Array.isArray(data) ? data : [];
+};
+
+function SearchableFilter({ label, icon, value, options, onChange, allLabel, placeholder }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const selected = options.find((option) => String(option.value) === String(value));
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredOptions = normalizedSearch
+    ? options.filter((option) =>
+        `${option.label} ${option.meta || ''}`.toLowerCase().includes(normalizedSearch)
+      )
+    : options;
+
+  const handleSelect = (nextValue) => {
+    onChange(nextValue);
+    setOpen(false);
+    setSearch('');
+  };
+
+  return (
+    <div className="admin-filter-control">
+      <button
+        type="button"
+        className={`admin-filter-trigger ${value ? 'active' : ''}`}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <i className={`bi ${icon}`} />
+        <span>
+          <small>{label}</small>
+          <strong>{selected?.label || allLabel}</strong>
+        </span>
+        <i className="bi bi-chevron-down ms-auto" />
+      </button>
+
+      {open && (
+        <div className="admin-filter-menu">
+          <div className="admin-search-bar admin-filter-search">
+            <i className="bi bi-search admin-search-icon" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              placeholder={placeholder}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              autoFocus
+            />
+          </div>
+
+          <button
+            type="button"
+            className={`admin-filter-option ${!value ? 'active' : ''}`}
+            onClick={() => handleSelect('')}
+          >
+            {allLabel}
+          </button>
+
+          {filteredOptions.length === 0 ? (
+            <div className="admin-filter-empty">Sin resultados</div>
+          ) : (
+            filteredOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`admin-filter-option ${String(value) === String(option.value) ? 'active' : ''}`}
+                onClick={() => handleSelect(String(option.value))}
+              >
+                <span>{option.label}</span>
+                {option.meta && <small>{option.meta}</small>}
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function AdminMateriales() {
   const [materiales, setMateriales] = useState([]);
+  const [materias, setMaterias] = useState([]);
+  const [profesores, setProfesores] = useState([]);
+  const [comisiones, setComisiones] = useState([]);
+  const [filters, setFilters] = useState({ materiaId: '', profesorId: '', comisionId: '' });
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteAlert, setDeleteAlert] = useState({ show: false, message: '', variant: 'success' });
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const debouncedQuery = useDebouncedValue(query.trim(), 350);
 
   useEffect(() => {
+    loadFilterOptions();
+  }, []);
+
+  useEffect(() => {
     loadMateriales();
-  }, [debouncedQuery, page]);
+  }, [debouncedQuery, filters, page]);
+
+  const loadFilterOptions = async () => {
+    try {
+      const [materiasRes, usersRes, comisionesRes] = await Promise.all([
+        materiaService.getAll(),
+        userService.getAll(),
+        comisionService.getAll({ limit: 1000 }),
+      ]);
+      setMaterias(readList(materiasRes));
+      setProfesores(readList(usersRes).filter((user) => user.role === 'PROFESOR'));
+      setComisiones(readList(comisionesRes));
+    } catch {
+      setMaterias([]);
+      setProfesores([]);
+      setComisiones([]);
+    }
+  };
 
   const loadMateriales = async () => {
     setLoading(true);
     setError('');
     try {
       const params = { page, limit: 12 };
-      const res = debouncedQuery
-        ? await materialService.search(debouncedQuery, params)
-        : await materialService.getAll(params);
+      if (debouncedQuery) params.query = debouncedQuery;
+      if (filters.materiaId) params.materiaId = filters.materiaId;
+      if (filters.profesorId) params.profesorId = filters.profesorId;
+      if (filters.comisionId) params.comisionId = filters.comisionId;
+
+      const res = await materialService.getAll(params);
       const data = res.data || {};
       setMateriales(data?.data || data?.materials || []);
       setPagination({ totalPages: data?.totalPages || 1, total: data?.total || data?.materials?.length || 0 });
@@ -42,8 +154,59 @@ export function AdminMateriales() {
     setPage(1);
   };
 
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setQuery('');
+    setFilters({ materiaId: '', profesorId: '', comisionId: '' });
+    setPage(1);
+  };
+
+  const showDeleteAlert = (message, variant = 'success') => {
+    setDeleteAlert({ show: true, message, variant });
+  };
+
+  const handleDeleteMaterial = async () => {
+    if (!deleteTarget) return;
+    try {
+      await materialService.delete(deleteTarget.id);
+      setDeleteTarget(null);
+      showDeleteAlert('Material eliminado correctamente');
+      await loadMateriales();
+    } catch (err) {
+      showDeleteAlert(err.response?.data?.message || 'Error al eliminar material', 'danger');
+    }
+  };
+
+  const materiaOptions = materias.map((materia) => ({
+    value: materia.id,
+    label: materia.nombre,
+    meta: materia.anio ? `${materia.anio}° año` : '',
+  }));
+  const profesorOptions = profesores.map((profesor) => ({
+    value: profesor.id,
+    label: `${profesor.name || ''} ${profesor.surname || ''}`.trim() || profesor.username || profesor.email,
+    meta: profesor.email,
+  }));
+  const comisionOptions = comisiones.map((comision) => ({
+    value: comision.id,
+    label: comision.nombre,
+    meta: `${comision.anio ? `${comision.anio}° año` : ''}${comision.turno ? ` · ${comision.turno}` : ''}`.trim(),
+  }));
+  const hasActiveFilters = Boolean(query || filters.materiaId || filters.profesorId || filters.comisionId);
+
   return (
     <div className="container py-4">
+      <Alert
+        show={deleteAlert.show}
+        message={deleteAlert.message}
+        variant={deleteAlert.variant}
+        onClose={() => setDeleteAlert((prev) => ({ ...prev, show: false }))}
+      />
+
       <div className="d-flex align-items-start justify-content-between mb-4 gap-3">
         <div>
           <h2 className="mb-1">Materiales</h2>
@@ -64,22 +227,61 @@ export function AdminMateriales() {
       )}
 
       <div className="card border-0 shadow-sm mb-4">
-        <div className="admin-card-head d-flex align-items-center justify-content-between gap-3">
-          <div>
-            <h5 className="mb-1">Buscar materiales</h5>
-            <p className="text-muted mb-0">Ingresa texto para filtrar por título, descripción, materia o comisión.</p>
-          </div>
-          <div className="w-100 w-md-50">
-            <div className="admin-search-bar">
+        <div className="admin-card-head">
+          <h5 className="mb-1">Buscar materiales</h5>
+          <p className="text-muted mb-0">Filtra por texto, materia, profesor o comisión.</p>
+        </div>
+        <div className="admin-card-body">
+          <div className="admin-material-filters">
+            <div className="admin-search-bar admin-material-query">
               <i className="bi bi-search admin-search-icon" />
               <input
                 className="form-control"
                 type="search"
-                placeholder="Buscar materiales..."
+                placeholder="Buscar por título o descripción..."
                 value={query}
-                onChange={(e) => handleSearchChange(e.target.value)}
+                onChange={(event) => handleSearchChange(event.target.value)}
               />
             </div>
+
+            <SearchableFilter
+              label="Materia"
+              icon="bi-book"
+              value={filters.materiaId}
+              options={materiaOptions}
+              onChange={(value) => handleFilterChange('materiaId', value)}
+              allLabel="Todas las materias"
+              placeholder="Buscar materia..."
+            />
+
+            <SearchableFilter
+              label="Profesor"
+              icon="bi-person"
+              value={filters.profesorId}
+              options={profesorOptions}
+              onChange={(value) => handleFilterChange('profesorId', value)}
+              allLabel="Todos los profesores"
+              placeholder="Buscar profesor..."
+            />
+
+            <SearchableFilter
+              label="Comisión"
+              icon="bi-people"
+              value={filters.comisionId}
+              options={comisionOptions}
+              onChange={(value) => handleFilterChange('comisionId', value)}
+              allLabel="Todas las comisiones"
+              placeholder="Buscar comisión..."
+            />
+
+            <button
+              type="button"
+              className="btn btn-outline-secondary admin-filter-clear"
+              onClick={clearFilters}
+              disabled={!hasActiveFilters}
+            >
+              Limpiar
+            </button>
           </div>
         </div>
       </div>
@@ -121,7 +323,12 @@ export function AdminMateriales() {
                   {materiales.map((material) => {
                     const materiaName = material.materia?.nombre || material.materiaNombre || 'Sin materia';
                     const comisionName = material.comision?.nombre || material.comisionNombre || 'Sin comisión';
-                    const autor = material.user?.username || material.usuario?.username || material.profesor?.username || material.userId || 'Desconocido';
+                    const profesorData = material.profesor || material.user || material.usuario;
+                    const profesorNombre = profesorData?.name || profesorData?.surname
+                      ? `${profesorData?.name || ''} ${profesorData?.surname || ''}`.trim()
+                      : profesorData?.username;
+                    const autor = material.profesorNombre || profesorNombre || 'Sin profesor';
+
                     return (
                       <tr key={material.id}>
                         <td>{material.titulo || material.nombre || 'Sin título'}</td>
@@ -130,18 +337,25 @@ export function AdminMateriales() {
                         <td>{material.tipo?.replaceAll('_', ' ') || 'Sin tipo'}</td>
                         <td>{autor}</td>
                         <td>
+                          <div className="d-flex gap-2 justify-content-end">
                           {material.archivo ? (
-                            <a
-                              href={material.archivo}
-                              target="_blank"
-                              rel="noreferrer"
+                            <Link
+                              to={`/materiales/${material.id}`}
                               className="mini-btn"
                             >
                               Ver
-                            </a>
+                            </Link>
                           ) : (
                             <span className="chip chip-gray">Sin archivo</span>
                           )}
+                            <button
+                              type="button"
+                              className="mini-btn mini-btn-danger"
+                              onClick={() => setDeleteTarget(material)}
+                            >
+                              Eliminar
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -170,6 +384,16 @@ export function AdminMateriales() {
           )}
         </div>
       </div>
+
+      <DeleteConfirm
+        show={!!deleteTarget}
+        onHide={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteMaterial}
+        message="¿Estás seguro de eliminar este material?"
+        materialTitle={deleteTarget?.titulo || deleteTarget?.nombre}
+        confirmText="eliminación"
+        buttonTitle="Eliminar"
+      />
     </div>
   );
 }

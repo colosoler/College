@@ -45,7 +45,7 @@ export const AlumnoComisionDetail = () => {
   };
 
   const handleShare = async (material) => {
-    const url = material.archivo || window.location.href;
+    const url = `${window.location.origin}/materiales/${material.id}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: material.titulo, url });
@@ -206,10 +206,11 @@ export const AlumnoComisionDetail = () => {
                 </div>
                 <div className="card-footer bg-transparent border-top d-flex gap-2">
                   {material.archivo && (
-                    <a href={material.archivo} target="_blank" rel="noopener noreferrer"
+                    <button type="button"
+                       onClick={() => navigate(`/materiales/${material.id}`)}
                        className="btn btn-sm btn-primary flex-grow-1">
                       <i className="bi bi-eye me-1"></i>Ver
-                    </a>
+                    </button>
                   )}
                   <button className="btn btn-sm btn-outline-secondary"
                           onClick={() => handleShare(material)} title="Compartir">

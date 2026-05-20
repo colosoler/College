@@ -52,6 +52,9 @@ export const materialService = {
   
   // Get material by ID
   getById: (id) => api.get(`/materials/${id}`),
+
+  // Get material PDF bytes for inline preview
+  getFile: (id) => api.get(`/materials/${id}/file`, { responseType: 'blob' }),
   
   // Get materials by comision
   getByComision: (comisionId, params = {}) => 
@@ -102,7 +105,7 @@ export const actividadService = {
 // ============ COMISIONES ============
 export const comisionService = {
   // Admin: get all comisiones
-  getAll: () => api.get('/comisiones'),
+  getAll: (params = {}) => api.get('/comisiones', { params }),
 
   // Admin: create comision
   create: (data) => api.post('/comisiones', data),

@@ -1,7 +1,7 @@
 import { createMaterial, deleteMaterial, findMaterials } from '../services/material.service';
 import prisma from '../config/prisma';
 import { CreateMaterialRequest } from '../types/material.types';
-import { TipoMaterial, Material } from '@prisma/client';
+import { TipoMaterial, TipoRecursoMaterial, Material } from '@prisma/client';
 
 jest.mock('../config/prisma', () => ({
 	user: {
@@ -22,6 +22,7 @@ jest.mock('../config/prisma', () => ({
 const mockMaterialData: CreateMaterialRequest = {
 	añoCursada: 2024,
 	archivo: 'path/to/file.pdf',
+	tipoRecurso: TipoRecursoMaterial.PDF,
 	descripcion: 'Apuntes de Parcial 1',
 	numeroParcial: 1,
 	titulo: 'Parcial 1 DS25',
@@ -34,6 +35,7 @@ const mockCreatedMaterial: Material = {
 	titulo: mockMaterialData.titulo,
 	descripcion: mockMaterialData.descripcion || null,
 	archivo: mockMaterialData.archivo,
+	tipoRecurso: mockMaterialData.tipoRecurso || TipoRecursoMaterial.PDF,
 	tipo: mockMaterialData.tipo,
 	comisionMateriaId: mockMaterialData.comisionMateriaId,
 	numeroParcial: mockMaterialData.numeroParcial || null,

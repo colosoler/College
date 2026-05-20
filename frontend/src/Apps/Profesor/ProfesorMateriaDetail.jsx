@@ -305,9 +305,9 @@ export const ProfesorMateriaDetail = () => {
                 </div>
                 <div className="card-footer bg-transparent border-top d-flex gap-2">
                   {material.archivo && (
-                    <a href={material.archivo} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-primary flex-grow-1">
+                    <button type="button" onClick={() => navigate(`/materiales/${material.id}`)} className="btn btn-sm btn-primary flex-grow-1">
                       <i className="bi bi-eye me-1"></i>Ver
-                    </a>
+                    </button>
                   )}
                 </div>
               </div>

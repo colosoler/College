@@ -1,6 +1,6 @@
 import { CreateMaterialRequest, MaterialWithUser, UpdateMaterialRequest } from '../types/material.types';
 import prisma from '../config/prisma';
-import { Material, TipoMaterial } from '@prisma/client';
+import { Material, TipoMaterial, TipoRecursoMaterial } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 
 const materialInclude = {
@@ -116,7 +116,7 @@ export async function getMaterialesByProfesor(
 // Obtener materiales disponibles para un alumno (de sus comisiones)
 export async function getMaterialesForAlumno(
   alumnoId: number,
-  filters?: { comisionId?: number; materiaId?: number; profesorId?: number; tipo?: TipoMaterial; query?: string },
+  filters?: { materiaId?: number; profesorId?: number; tipo?: TipoMaterial; query?: string },
   page: number = 1,
   limit: number = 10
 ) {
@@ -133,9 +133,6 @@ export async function getMaterialesForAlumno(
   const where: any = {
     comisionMateria: { comisionId: { in: comisionIds } },
   };
-  if (filters?.comisionId && comisionIds.includes(filters.comisionId)) {
-    where.comisionMateria.comisionId = filters.comisionId;
-  }
   if (filters?.materiaId) {
     where.comisionMateria.materiaId = filters.materiaId;
   }
@@ -225,16 +222,18 @@ export async function findMaterials(
     : {};
 
   const combinedFilters = [...directFilterArray, textSearchFilter].filter((f) => Object.keys(f).length > 0);
+  const where = combinedFilters.length > 0 ? { AND: combinedFilters } : {};
   const skip = (page - 1) * limit;
 
   const [materials, total] = await Promise.all([
     prisma.material.findMany({
-      where: { AND: combinedFilters },
+      where,
+      orderBy: { createdAt: 'desc' },
       include: materialInclude,
       skip,
       take: limit,
     }),
-    prisma.material.count({ where: { AND: combinedFilters } }),
+    prisma.material.count({ where }),
   ]);
 
   return {
@@ -284,6 +283,7 @@ export async function createMaterial(data: CreateMaterialRequest, profesorId: nu
     data: {
       titulo: data.titulo,
       archivo: data.archivo,
+      tipoRecurso: data.tipoRecurso ?? TipoRecursoMaterial.PDF,
       tipo: data.tipo,
       comisionMateriaId: data.comisionMateriaId,
       descripcion: data.descripcion,
@@ -336,6 +336,7 @@ export async function updateMaterial(
     data: {
       ...(updateData.titulo !== undefined ? { titulo: updateData.titulo } : {}),
       ...(updateData.archivo !== undefined ? { archivo: updateData.archivo } : {}),
+      ...(updateData.tipoRecurso !== undefined ? { tipoRecurso: updateData.tipoRecurso } : {}),
       ...(updateData.tipo !== undefined ? { tipo: updateData.tipo } : {}),
       ...(nextComisionMateriaId !== undefined ? { comisionMateriaId: nextComisionMateriaId } : {}),
       ...(updateData.descripcion !== undefined ? { descripcion: updateData.descripcion } : {}),

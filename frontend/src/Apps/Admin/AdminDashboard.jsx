@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../Contexts/AuthContext';
 import { userService, comisionService, materiaService } from '../../Services/api';
+import { Alert } from '../../Components/Alert';
 
 export function AdminDashboard() {
   const { user } = useAuth();
@@ -12,6 +13,7 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [deleteAlert, setDeleteAlert] = useState({ show: false, message: '', variant: 'success' });
 
   // New user form
   const [newUser, setNewUser] = useState({
@@ -95,6 +97,10 @@ export function AdminDashboard() {
 
   // ==================== USER HANDLERS ====================
 
+  const showDeleteAlert = (message, variant = 'success') => {
+    setDeleteAlert({ show: true, message, variant });
+  };
+
   const handleCreateUser = async (e) => {
     e.preventDefault();
     setError(''); setSuccess('');
@@ -110,13 +116,13 @@ export function AdminDashboard() {
 
   const handleDeleteUser = async (userId) => {
     if (!confirm('¿Estás seguro de eliminar este usuario?')) return;
-    setError('');
+    setError(''); setSuccess('');
     try {
       await userService.delete(userId);
-      setSuccess('Usuario eliminado');
+      showDeleteAlert('Usuario eliminado correctamente');
       loadUsers();
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al eliminar usuario');
+      showDeleteAlert(err.response?.data?.message || 'Error al eliminar usuario', 'danger');
     }
   };
 
@@ -176,13 +182,13 @@ export function AdminDashboard() {
 
   const handleDeleteMateria = async (id) => {
     if (!confirm('¿Eliminar esta materia?')) return;
-    setError('');
+    setError(''); setSuccess('');
     try {
       await materiaService.delete(id);
-      setSuccess('Materia eliminada');
+      showDeleteAlert('Materia eliminada correctamente');
       loadMaterias();
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al eliminar materia');
+      showDeleteAlert(err.response?.data?.message || 'Error al eliminar materia', 'danger');
     }
   };
 
@@ -228,7 +234,8 @@ export function AdminDashboard() {
     setError('');
     try {
       await comisionService.delete(id);
-      setSuccess('Comisión eliminada');
+      showDeleteAlert('Comisión eliminada correctamente');
+      setSuccess('');
       if (selectedComision?.id === id) setSelectedComision(null);
       loadComisiones();
     } catch (err) {
@@ -320,6 +327,11 @@ export function AdminDashboard() {
 
   const profesores = users.filter(u => u.role === 'PROFESOR');
   const alumnos = users.filter(u => u.role === 'ALUMNO');
+  const getAlumnoComision = (alumno) => alumno.inscripciones?.[0]?.comision || null;
+  const isAlumnoAssignedToOtherComision = (alumno) => {
+    const comision = getAlumnoComision(alumno);
+    return Boolean(comision && comision.id !== selectedComision?.id);
+  };
 
   // Filter users by search and role
   const filteredUsers = users.filter(u => {
@@ -354,6 +366,13 @@ export function AdminDashboard() {
 
   return (
     <div className="container py-4">
+      <Alert
+        show={deleteAlert.show}
+        message={deleteAlert.message}
+        variant={deleteAlert.variant}
+        onClose={() => setDeleteAlert((prev) => ({ ...prev, show: false }))}
+      />
+
       <h2 className="mb-4">
         <i className="bi bi-shield-lock me-2"></i>
         Hola {user?.name}
@@ -992,9 +1011,15 @@ export function AdminDashboard() {
                           {alumnoResults.map(a => (
                             <button key={a.id} type="button"
                               className="list-group-item list-group-item-action py-2"
-                              onClick={() => handleAddAlumno(a.id)}>
+                              onClick={() => {
+                                if (!isAlumnoAssignedToOtherComision(a)) handleAddAlumno(a.id);
+                              }}
+                              disabled={isAlumnoAssignedToOtherComision(a)}>
                               <strong>{a.name} {a.surname}</strong>
                               <small className="d-block text-muted">{a.email}</small>
+                              <small className={`d-block ${getAlumnoComision(a) ? 'text-primary' : 'text-muted'}`}>
+                                Comisión: {getAlumnoComision(a)?.nombre || 'Sin asignar'}
+                              </small>
                             </button>
                           ))}
                         </div>

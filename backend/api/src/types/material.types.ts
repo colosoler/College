@@ -1,10 +1,11 @@
-import { TipoMaterial } from "@prisma/client";
+import { TipoMaterial, TipoRecursoMaterial } from "@prisma/client";
 
 export interface Material {
     id: number;
     titulo: string;
     descripcion: string | null;
     archivo: string;
+    tipoRecurso: TipoRecursoMaterial;
     tipo: TipoMaterial;
     fecha: Date;
     comisionMateriaId: number;
@@ -26,6 +27,7 @@ export interface MaterialWithUser extends Material {
 export interface CreateMaterialRequest {
     titulo: string;
     archivo: string;
+    tipoRecurso?: TipoRecursoMaterial;
     tipo: TipoMaterial;
     comisionMateriaId: number;
     descripcion?: string;
@@ -36,6 +38,7 @@ export interface CreateMaterialRequest {
 export interface UpdateMaterialRequest {
     titulo?: string;
     archivo?: string;
+    tipoRecurso?: TipoRecursoMaterial;
     tipo?: TipoMaterial;
     comisionMateriaId?: number;
     descripcion?: string;

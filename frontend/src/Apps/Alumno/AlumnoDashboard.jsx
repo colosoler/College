@@ -27,7 +27,6 @@ export const AlumnoDashboard = () => {
     }
   };
 
-  // Flatten all materias from the student's comisiones for folder view
   const materiaFolders = {};
   comisiones.forEach(comision => {
     (comision.materias || []).forEach(cm => {
@@ -43,6 +42,8 @@ export const AlumnoDashboard = () => {
     });
   });
 
+  const comisionActual = comisiones[0] || null;
+
   if (loading) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
@@ -55,17 +56,19 @@ export const AlumnoDashboard = () => {
 
   return (
     <div className="container py-4">
-      {/* Header */}
       <div className="mb-4">
         <h1 className="h3 fw-bold" style={{ color: 'var(--primary-color)' }}>
           Hola, {user?.name} {user?.surname}
         </h1>
-        <p className="text-muted">Panel de alumno — Tus materias y materiales</p>
+        <p className="text-muted mb-2">Panel de alumno - Tus materias y materiales</p>
+        <span className="badge bg-light text-dark border">
+          <i className="bi bi-people me-1"></i>
+          Comisión: {comisionActual ? `${comisionActual.nombre} (${comisionActual.anio} año${comisionActual.turno ? ` - ${comisionActual.turno}` : ''})` : 'Sin asignar'}
+        </span>
       </div>
 
-      {/* Stats */}
       <div className="row g-3 mb-4">
-        <div className="col-md-6">
+        <div className="col-md-6 col-lg-4">
           <div className="card border-0 shadow-sm p-4">
             <div className="d-flex align-items-center">
               <div className="rounded-circle d-flex align-items-center justify-content-center me-3"
@@ -79,23 +82,8 @@ export const AlumnoDashboard = () => {
             </div>
           </div>
         </div>
-        <div className="col-md-6">
-          <div className="card border-0 shadow-sm p-4">
-            <div className="d-flex align-items-center">
-              <div className="rounded-circle d-flex align-items-center justify-content-center me-3"
-                   style={{ width: 48, height: 48, backgroundColor: 'rgba(139,105,20,0.1)' }}>
-                <i className="bi bi-people text-warning fs-4"></i>
-              </div>
-              <div>
-                <p className="text-muted mb-0 small">Comisiones</p>
-                <h3 className="mb-0 fw-bold">{comisiones.length}</h3>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Materia Folders */}
       <h5 className="fw-semibold mb-3">
         <i className="bi bi-folder2-open me-2"></i>Mis Materias
       </h5>
@@ -104,7 +92,7 @@ export const AlumnoDashboard = () => {
         <div className="text-center py-5">
           <i className="bi bi-folder-x" style={{ fontSize: '4rem', color: '#ccc' }}></i>
           <h4 className="mt-3 text-muted">No tenés materias asignadas aún</h4>
-          <p className="text-muted">El administrador te asignará a las comisiones correspondientes</p>
+          <p className="text-muted">El administrador te asignará a la comisión correspondiente</p>
         </div>
       ) : (
         <div className="row g-3">
@@ -119,10 +107,10 @@ export const AlumnoDashboard = () => {
                     </div>
                     <div>
                       <h6 className="fw-bold mb-0">{folder.nombre}</h6>
-                      <small className="text-muted">{folder.items.length} comisión(es)</small>
+                      <small className="text-muted">Comisión {comisionActual?.nombre || 'sin asignar'}</small>
                     </div>
                   </div>
-                  
+
                   <div className="list-group list-group-flush">
                     {folder.items.map(({ comision, comisionMateria }) => (
                       <button

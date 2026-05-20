@@ -190,6 +190,20 @@ export async function addAlumnoToComision(comisionId: number, alumnoId: number) 
     (error as any).statusCode = 404;
     throw error;
   }
+  const activeEnrollment = await prisma.alumnoComision.findFirst({
+    where: { alumnoId: alumno.id, activo: true },
+    include: { comision: { select: { id: true, nombre: true } } },
+  });
+  if (activeEnrollment) {
+    const error = new Error(
+      activeEnrollment.comisionId === comisionId
+        ? 'El alumno ya esta inscrito en esta comision'
+        : `El alumno ya pertenece a la comision ${activeEnrollment.comision.nombre}`
+    );
+    (error as any).statusCode = 400;
+    throw error;
+  }
+
   const existing = await prisma.alumnoComision.findUnique({
     where: { alumnoId_comisionId: { alumnoId: alumno.id, comisionId } },
   });
