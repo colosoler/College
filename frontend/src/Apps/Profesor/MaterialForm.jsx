@@ -2,22 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { materialService, comisionService } from '../../Services/api';
 import { validateMaterialPdf } from '../../Validations/fileValidation';
+import { MATERIAL_TYPES } from '../../features/materials/constants/materialTypes';
 import '../../styles/custom-theme.css';
 
-const TIPOS_MATERIAL = [
-  { value: 'PARCIAL', label: 'Parcial' },
-  { value: 'PARCIAL_RESUELTO', label: 'Parcial Resuelto' },
-  { value: 'FINAL', label: 'Final' },
-  { value: 'FINAL_RESUELTO', label: 'Final Resuelto' },
-  { value: 'PRACTICA', label: 'Práctica' },
-  { value: 'PRACTICA_RESUELTA', label: 'Práctica Resuelta' },
-  { value: 'APUNTE', label: 'Apunte' },
-  { value: 'RESUMEN', label: 'Resumen' },
-  { value: 'GUIA', label: 'Guía' },
-  { value: 'VIDEO', label: 'Video' },
-  { value: 'PRESENTACION', label: 'Presentación' },
-  { value: 'OTRO', label: 'Otro' },
-];
+const FORM_MATERIAL_TYPES = MATERIAL_TYPES.filter((tipo) => tipo.value);
 
 export const MaterialForm = () => {
   const navigate = useNavigate();
@@ -288,7 +276,7 @@ export const MaterialForm = () => {
                     <label className="form-label form-label-edu">Tipo de Material *</label>
                     <select name="tipo" className="form-select form-control-edu"
                             value={formData.tipo} onChange={handleChange} required>
-                      {TIPOS_MATERIAL.map(t => (
+                      {FORM_MATERIAL_TYPES.map(t => (
                         <option key={t.value} value={t.value}>{t.label}</option>
                       ))}
                     </select>
