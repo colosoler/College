@@ -11,7 +11,6 @@ import { Footer } from './Components/Footer'
 import { AuthProvider, useAuth } from './Contexts/AuthContext'
 import { PrivateRoute } from './Components/PrivateRoute'
 
-import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import './styles/custom-theme.css';
 
