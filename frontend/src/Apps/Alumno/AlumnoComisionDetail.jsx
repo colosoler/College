@@ -1,19 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { comisionService } from '../../Services/api';
+import { formatMaterialDate, getMaterialTypeBadgeClass, getMaterialTypeLabel } from '../../features/materials/utils/materialFormatters';
 import '../../styles/custom-theme.css';
-
-function getTipoBadgeClass(tipo) {
-  const map = {
-    PARCIAL: 'badge-tipo-parcial', PARCIAL_RESUELTO: 'badge-tipo-parcial',
-    FINAL: 'badge-tipo-final', FINAL_RESUELTO: 'badge-tipo-final',
-    PRACTICA: 'badge-tipo-practica', PRACTICA_RESUELTA: 'badge-tipo-practica',
-    APUNTE: 'badge-tipo-apunte', RESUMEN: 'badge-tipo-resumen',
-    GUIA: 'badge-tipo-guia', VIDEO: 'badge-tipo-video',
-    PRESENTACION: 'badge-tipo-presentacion', OTRO: 'badge-tipo-otro',
-  };
-  return map[tipo] || 'badge-tipo-otro';
-}
 
 export const AlumnoComisionDetail = () => {
   const { id } = useParams();
@@ -181,11 +170,11 @@ export const AlumnoComisionDetail = () => {
               <div className="card-edu material-card h-100">
                 <div className="card-body">
                   <div className="d-flex justify-content-between align-items-start mb-2">
-                    <span className={`badge-tipo ${getTipoBadgeClass(material.tipo)}`}>
-                      {material.tipo?.replace('_', ' ')}
+                    <span className={`badge-tipo ${getMaterialTypeBadgeClass(material.tipo)}`}>
+                      {getMaterialTypeLabel(material.tipo)}
                     </span>
                     <small className="text-muted">
-                      {material.fecha ? new Date(material.fecha).toLocaleDateString('es-AR') : ''}
+                      {formatMaterialDate(material.fecha || material.createdAt)}
                     </small>
                   </div>
                   <h6 className="material-title">{material.titulo}</h6>
