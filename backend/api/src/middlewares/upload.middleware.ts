@@ -6,6 +6,10 @@ import { CloudinaryParams } from '../types/upload.types';
 
 export const MAX_MATERIAL_PDF_SIZE = 50 * 1024 * 1024;
 
+function isPdfFile(file: Express.Multer.File) {
+  return file.mimetype === 'application/pdf' && /\.pdf$/i.test(file.originalname);
+}
+
 const storage = new CloudinaryStorage({
   cloudinary,
   params: {
@@ -31,21 +35,7 @@ export const fileUpload = multer({
   storage: fileStorage,
   limits: { fileSize: MAX_MATERIAL_PDF_SIZE },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype !== 'application/pdf') {
-      const error = new Error('Solo se permiten archivos PDF');
-      (error as any).statusCode = 400;
-      return cb(error);
-    }
-
-    cb(null, true);
-  },
-});
-
-export const memoryPdfUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_MATERIAL_PDF_SIZE },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype !== 'application/pdf') {
+    if (!isPdfFile(file)) {
       const error = new Error('Solo se permiten archivos PDF');
       (error as any).statusCode = 400;
       return cb(error);
