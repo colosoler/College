@@ -3,7 +3,7 @@ import * as materialController from '../controllers/material.controller';
 import { validate } from '../middlewares/validation.middleware';
 import { createMaterialSchema, updateMaterialSchema } from '../validations/material.validation';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
-import { handleUploadError, memoryPdfUpload } from '../middlewares/upload.middleware';
+import { fileUpload, handleUploadError } from '../middlewares/upload.middleware';
 
 const router = Router();
 
@@ -28,15 +28,16 @@ router.post(
   '/upload',
   authenticate,
   authorize('PROFESOR', 'ADMIN'),
-  memoryPdfUpload.single('archivo'),
+  fileUpload.single('archivo'),
   handleUploadError,
   materialController.uploadMaterialFile
 );
 
+router.get('/:id/file-url', authenticate, materialController.getMaterialPdfUrl);
 router.get('/:id/file', authenticate, materialController.getMaterialPdfFile);
 
 // Rutas genéricas
-router.get('/', (req, res, next) => {
+router.get('/', authenticate, (req, res, next) => {
     if (Object.keys(req.query).length > 0) {
         materialController.findMaterials(req, res, next);
     } else {
