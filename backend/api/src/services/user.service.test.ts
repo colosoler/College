@@ -31,8 +31,14 @@ describe('UserService - createUser', () => {
         (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
         const mockCreatedUser = {
             id: 10,
-            ...mockUserData,
-            password: 'hashedPassword123',
+            name: mockUserData.name,
+            surname: mockUserData.surname,
+            email: mockUserData.email,
+            username: mockUserData.username,
+            role: mockUserData.role,
+            profilePicture: null,
+            createdAt: new Date(),
+            updatedAt: new Date(),
         };
 
         (prisma.user.create as jest.Mock).mockResolvedValue(mockCreatedUser);
@@ -41,7 +47,10 @@ describe('UserService - createUser', () => {
 
         expect(result).toEqual(mockCreatedUser);
 
-        expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: mockUserData.email } });
+        expect(prisma.user.findUnique).toHaveBeenCalledWith({
+            where: { email: mockUserData.email },
+            select: { id: true },
+        });
 
         expect(require('bcrypt').hash).toHaveBeenCalledWith(mockUserData.password, 10);
 
@@ -50,7 +59,12 @@ describe('UserService - createUser', () => {
                 ...mockUserData,
                 password: 'hashedPassword123',
             },
+            select: expect.objectContaining({
+                id: true,
+                email: true,
+            }),
         });
+        expect((prisma.user.create as jest.Mock).mock.calls[0][0].select.password).toBeUndefined();
     });
 
     test('debe lanzar error 409 si el email ya esta registrado', async () => {
