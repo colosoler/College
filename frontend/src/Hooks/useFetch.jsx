@@ -3,15 +3,22 @@ import { useNavigate } from "react-router-dom";
 import { getToken, clearToken } from '../Helpers/auth';
 export function useFetch(url, options = {}, { requireAuth = false } = {}, {enabled = true} = {}) {
    const [data, setData] = useState(null);
-   const [loading, setLoading] = useState(true);
+   const [loading, setLoading] = useState(enabled);
    const [error, setError] = useState(null);
    const navigate = useNavigate();
+   const optionsKey = JSON.stringify(options);
+
    useEffect(() => {
+       if (!enabled) {
+           setLoading(false);
+           setError(null);
+           return undefined;
+       }
+
        const controller = new AbortController();
        async function fetchData() {
            setLoading(true);
            setError(null);
-           if (!enabled) return;
            try {
                const token = getToken();
                const headers = {
@@ -35,6 +42,6 @@ export function useFetch(url, options = {}, { requireAuth = false } = {}, {enabl
        }
        fetchData();
        return () => controller.abort();
-   }, [url,enabled]);
+   }, [url, enabled, requireAuth, navigate, optionsKey]);
    return { data, loading, error };
 }
